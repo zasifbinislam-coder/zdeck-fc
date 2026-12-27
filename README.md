@@ -63,5 +63,9 @@ repository. See [docs/RTOS_PORT.md](docs/RTOS_PORT.md).
 
 ## License
 
-No license has been chosen yet, so the usual copyright rules apply: you can read the code here, but
-ask before you use it in something else.
+Copyright 2026 Zasif Bin Islam. Licensed under the [Apache License 2.0](LICENSE): you can use, change
+and share this work, including commercially, as long as you keep the license and copyright notices.
+It comes with no warranty.
+
+The files listed in [NOTICE](NOTICE) belong to others. Building for the STM32 board also links in the
+ChibiOS kernel, which is not in this repository and is under the GPL version 3.

@@ -10,7 +10,6 @@ needs a human layout review before routing: IMU position vs the buck inductor, c
 
 Not done, in order: review placement -> route (power first, then USB / SPI / CAN, ground stitching) -> fill planes -> DRC clean ->
 stackup + impedance with the fab's numbers -> BOM with MPNs -> gerbers / pick-and-place -> prototype bring-up.
-Routing tool: Freerouting 2.5.0 CLI is in ext/freerouting (checksum matches the release file) but running it was blocked by the
-session's permission rules; without it the board must be routed by hand in KiCad.
+The board has not been routed yet. It can be routed by hand in KiCad, or with the Freerouting 2.5.0 autorouter (not in this repository).
 
 Routing: `java -jar freerouting-2.5.0.jar -de fc.dsn -do fc.ses` (Java 25, ext/java; the native freerouting-cli crashes: GraalVM serialization bug). Old 120x90 attempt kept as *_120x90_old*.
