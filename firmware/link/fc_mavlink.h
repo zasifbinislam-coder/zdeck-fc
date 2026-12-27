@@ -44,6 +44,7 @@
 
 /* enums used (values from the common / ardupilotmega dialects) */
 #define MAV_CMD_NAV_WAYPOINT          16
+#define MAV_CMD_NAV_LOITER_UNLIM      17
 #define MAV_CMD_NAV_RETURN_TO_LAUNCH  20
 #define MAV_CMD_NAV_LAND              21
 #define MAV_CMD_NAV_TAKEOFF           22
@@ -51,6 +52,9 @@
 #define MAV_CMD_DO_CHANGE_SPEED       178
 #define MAV_CMD_DO_REPOSITION         192
 #define MAV_CMD_DO_PAUSE_CONTINUE     193
+#define MAV_CMD_DO_SET_ROI_LOCATION   195
+#define MAV_CMD_DO_SET_ROI_NONE       197
+#define MAV_CMD_DO_SET_ROI            201
 #define MAV_CMD_DO_FENCE_ENABLE       207
 #define MAV_CMD_DO_SPRAYER            216    /* ardupilotmega dialect */
 #define MAV_CMD_MISSION_START         300

@@ -1,17 +1,24 @@
 #ifndef FC_MISSION_H
 #define FC_MISSION_H
 
-/* Waypoint mission with straight-line track following, stop-and-turn at every waypoint,
- * and break-point resume. Positions are NED north/east in metres, altitude up. */
+/* Waypoint mission with straight-line track following, stop-and-turn at every waypoint (except
+ * round a point of interest, where it flies on), and break-point resume. Positions are NED north/east in metres, altitude up. */
 
 #define FC_MAX_WP 400
 
-typedef struct { float n, e, alt, speed; int spray; } fc_wp;   /* spray: during the leg that ENDS here */
+#define FC_MAX_ROI 8
+
+/* spray, roi: during the leg that ENDS here. roi: 0 none, else keep the nose on m->roi[roi - 1] */
+typedef struct { float n, e, alt, speed; int spray, roi; } fc_wp;
+
+typedef enum { FC_END_HOME = 0, FC_END_LAND, FC_END_HOVER } fc_mission_end;
 
 typedef struct {
     fc_wp wp[FC_MAX_WP];
     int   count;
-    int   land_end;      /* when done: 1 land at the last waypoint, 0 return home */
+    int   end;           /* fc_mission_end: when done, return home, or land / hover at the last waypoint */
+    struct { float n, e; } roi[FC_MAX_ROI];   /* points of interest */
+    int   n_roi;
 
     /* tuning */
     float accept;        /* m: waypoint reached ... */
@@ -37,11 +44,15 @@ typedef struct {
     int   spray;         /* spraying allowed right now */
     float xt;            /* signed cross-track error, m, + = right of track */
     float along, len;    /* progress on the current leg */
+    int   aim;           /* 1: keep the nose on (aim_n, aim_e) */
+    float aim_n, aim_e;
 } fc_nav;
 
 void fc_mission_init(fc_mission *m);
 void fc_mission_clear(fc_mission *m);
 int  fc_mission_add(fc_mission *m, float n, float e, float alt, float speed, int spray);
+/* A point of interest for waypoints' `roi`: its number (from 1), or 0 if there is no room. */
+int  fc_mission_add_roi(fc_mission *m, float n, float e);
 void fc_mission_restart(fc_mission *m);
 int  fc_mission_can_start(const fc_mission *m);
 /* Start, or resume at the saved break point (flies there first with spray off). */

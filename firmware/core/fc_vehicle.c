@@ -408,8 +408,14 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
                 following = 1;
             }   /* else: radar gap, keep the last target until it comes back or the failsafe acts */
             spray_leg = nav.spray;
+            float an = nav.aim_n - in->pos.x, ae = nav.aim_e - in->pos.y;
+            if (nav.aim && an*an + ae*ae > 1.0f) {     /* (right above it there is no direction) */
+                float err = wrap_pi(atan2f(ae, an) - v->yaw_sp), lim = v->max_yaw_rate * dt;
+                v->yaw_sp = wrap_pi(v->yaw_sp + clampf(err, -lim, lim));
+            }
         } else {
-            v->mode = v->mission.land_end ? FC_MODE_LAND : FC_MODE_RTL;   /* finished; starts next tick */
+            v->mode = v->mission.end == FC_END_LAND ? FC_MODE_LAND       /* finished; starts next tick */
+                    : v->mission.end == FC_END_HOVER ? FC_MODE_LOITER : FC_MODE_RTL;
             use_pos = 1;
         }
         break;

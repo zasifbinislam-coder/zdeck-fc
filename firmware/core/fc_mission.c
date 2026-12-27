@@ -13,7 +13,7 @@ void fc_mission_init(fc_mission *m)
 
 void fc_mission_clear(fc_mission *m)
 {
-    m->count = 0; m->land_end = 0;
+    m->count = 0; m->end = FC_END_HOME; m->n_roi = 0;
     fc_mission_restart(m);
 }
 
@@ -26,10 +26,17 @@ void fc_mission_restart(fc_mission *m)
 int fc_mission_add(fc_mission *m, float n, float e, float alt, float speed, int spray)
 {
     if (m->count >= FC_MAX_WP || speed <= 0.0f) return 0;
-    fc_wp w = {n, e, alt, speed, spray};
+    fc_wp w = {n, e, alt, speed, spray, 0};
     m->wp[m->count++] = w;
     m->done = 0;
     return 1;
+}
+
+int fc_mission_add_roi(fc_mission *m, float n, float e)
+{
+    if (m->n_roi >= FC_MAX_ROI) return 0;
+    m->roi[m->n_roi].n = n; m->roi[m->n_roi].e = e;
+    return ++m->n_roi;
 }
 
 int fc_mission_can_start(const fc_mission *m)
@@ -49,10 +56,28 @@ void fc_mission_start(fc_mission *m, float n, float e, float alt)
 static fc_wp leg_target(const fc_mission *m)
 {
     if (m->to_resume) {
-        fc_wp w = {m->r_n, m->r_e, m->r_alt, m->wp[m->resume_idx].speed, 0};
+        fc_wp w = {m->r_n, m->r_e, m->r_alt, m->wp[m->resume_idx].speed, 0, m->wp[m->resume_idx].roi};
         return w;
     }
     return m->wp[m->idx];
+}
+
+/* Speed to fly through the end of the current leg without stopping, 0 = stop there. Only between
+ * two legs that look at a point of interest (an orbit is flown as a ring of short legs), and only
+ * for bends below 60 deg. The bend is taken as an arc between the two legs. */
+static float through_speed(const fc_mission *m)
+{
+    if (m->to_resume || m->idx + 1 >= m->count) return 0.0f;
+    const fc_wp *b = &m->wp[m->idx], *c = &m->wp[m->idx + 1];
+    if (!b->roi || !c->roi || b->spray || c->spray) return 0.0f;
+    float an = b->n - m->an, ae = b->e - m->ae, bn = c->n - b->n, be = c->e - b->e;
+    float la = sqrtf(an*an + ae*ae), lb = sqrtf(bn*bn + be*be);
+    if (la < 0.5f || lb < 0.5f) return 0.0f;
+    float co = clampf((an*bn + ae*be) / (la*lb), -1.0f, 1.0f);
+    if (co < 0.5f) return 0.0f;
+    float half = sqrtf(0.5f*(1.0f - co));                /* sin(bend / 2) */
+    float v = half > 1e-3f ? sqrtf(m->decel * fminf(la, lb) / (2.0f*half)) : c->speed;
+    return fminf(v, fminf(b->speed, c->speed));
 }
 
 void fc_mission_pause(fc_mission *m, float n, float e)
@@ -77,6 +102,13 @@ int fc_mission_nav(fc_mission *m, float n, float e, float gs, fc_nav *o)
     for (int guard = 0; guard < 4; guard++) {
         fc_wp b = leg_target(m);
         float bn = b.n - n, be = b.e - e;
+        if (through_speed(m) > 0.0f) {
+            /* flying on: turn in a little early, by the way flown while the velocity responds */
+            float dn = b.n - m->an, de = b.e - m->ae, len = sqrtf(dn*dn + de*de);
+            if ((bn*dn + be*de)/len > fminf(0.3f*gs, 0.4f*len)) break;
+            m->an = b.n; m->ae = b.e; m->a_alt = b.alt; m->idx++;
+            continue;
+        }
         if (sqrtf(bn*bn + be*be) >= m->accept || gs >= m->stop_speed) break;
         gs = 0.0f;   /* a zero-length follow-on leg needs no second stop */
 
@@ -93,6 +125,7 @@ int fc_mission_nav(fc_mission *m, float n, float e, float gs, fc_nav *o)
     fc_wp b = leg_target(m);
     float dn = b.n - m->an, de = b.e - m->ae, len = sqrtf(dn*dn + de*de);
     o->len = len;
+    if (b.roi) { o->aim = 1; o->aim_n = m->roi[b.roi - 1].n; o->aim_e = m->roi[b.roi - 1].e; }
 
     if (len < 0.05f) {                   /* degenerate leg: fly straight to the point */
         float pn = b.n - n, pe = b.e - e, d = sqrtf(pn*pn + pe*pe);
@@ -111,6 +144,8 @@ int fc_mission_nav(fc_mission *m, float n, float e, float gs, fc_nav *o)
 
     float va = fminf(b.speed, fminf(sqrtf(2.0f*m->decel*fabsf(rem)), m->kp_end*fabsf(rem)));
     if (rem < 0.0f) va = -va;
+    float vt = through_speed(m);
+    if (vt > 0.0f) va = fminf(b.speed, sqrtf(vt*vt + 2.0f*m->decel*fmaxf(rem, 0.0f)));
 
     float cn = -m->k_xt*xn, ce = -m->k_xt*xe, cm = sqrtf(cn*cn + ce*ce);
     if (cm > m->max_xt_speed) { cn *= m->max_xt_speed/cm; ce *= m->max_xt_speed/cm; }

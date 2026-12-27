@@ -1,5 +1,5 @@
 /* Missions flown from the ground station, every order sent as a MAVLink message:
- * pause and resume, fly here, and where a mission ends (home, or a Land item). */
+ * pause and resume, fly here, orbits, and where a mission ends (home, Land, or hover). */
 #include "harness.h"
 #include "../link/fc_gcs.h"
 #include <stdlib.h>
@@ -65,7 +65,7 @@ static mav_mission_item item(int cmd, float n, float e, float alt)
     double lat, lon, h;
     it.command = (uint16_t)cmd; it.frame = cmd == MAV_CMD_DO_CHANGE_SPEED || cmd == MAV_CMD_NAV_RETURN_TO_LAUNCH ? 2 : 3;
     if (cmd == MAV_CMD_DO_CHANGE_SPEED) { it.p1 = 1; it.p2 = 4; }
-    if (cmd == MAV_CMD_NAV_WAYPOINT || cmd == MAV_CMD_NAV_LAND) {
+    if (cmd == MAV_CMD_NAV_WAYPOINT || cmd == MAV_CMD_NAV_LAND || cmd == 17 || cmd == 201 || cmd == 195) {
         fc_geo_from_ned(&g.origin, n, e, 0, &lat, &lon, &h);
         it.x = (int32_t)lround(lat * 1e7); it.y = (int32_t)lround(lon * 1e7);
     }
@@ -330,8 +330,148 @@ static void fly_here_in_mission(void)
     CHECK(until_disarmed(120) && w.v.mission.done && home_dist(&w) < 1.0f);
 }
 
+/* the items "Easy orbit" sends: speed, ROI, ring points about 8 m apart, ROI cleared, end */
+#define ORB_N 0.0f
+#define ORB_E 35.0f
+static int orbit_items(mav_mission_item *m, float radius, int laps, float speed, int end_cmd)
+{
+    int k = 0, n = (int)lroundf(2*3.14159265f*radius / 8);
+    n = n < 8 ? 8 : (n > 36 ? 36 : n);
+    m[k++] = item(MAV_CMD_NAV_TAKEOFF, 0, 0, 8);
+    m[k] = item(MAV_CMD_DO_CHANGE_SPEED, 0, 0, 0); m[k++].p2 = speed;
+    m[k++] = item(201, ORB_N, ORB_E, 0);
+    for (int i = 0; i <= n*laps; i++) {
+        float a = 2*3.14159265f*(float)i/(float)n;
+        m[k++] = item(MAV_CMD_NAV_WAYPOINT, ORB_N + radius*cosf(a), ORB_E + radius*sinf(a), 8);
+    }
+    m[k] = item(201, 0, 0, 0); m[k].x = m[k].y = 0; m[k++].frame = 2;
+    if (end_cmd == MAV_CMD_NAV_RETURN_TO_LAUNCH) m[k++] = item(end_cmd, 0, 0, 0);
+    else m[k++] = item(end_cmd, ORB_N + radius, ORB_E, 8);
+    return k;
+}
+
+static float aim_error(void)                              /* deg between the nose and the centre */
+{
+    float ro, pi, ya;
+    fc_quat_to_euler(w.s.q, &ro, &pi, &ya);
+    float d = ya - atan2f(ORB_E - w.s.pos.y, ORB_N - w.s.pos.x);
+    return fabsf(atan2f(sinf(d), cosf(d))) / D2R;
+}
+
+static void orbit(float radius, float speed_sp, int laps)
+{
+    static mav_mission_item m[100];
+    start();
+    int n = orbit_items(m, radius, laps, speed_sp, MAV_CMD_NAV_RETURN_TO_LAUNCH);
+    CHECK(upload(m, n) == MAV_MISSION_ACCEPTED);
+    launch(8);
+    CHECK(command(MAV_CMD_MISSION_START, 0, 0) == MAV_RESULT_ACCEPTED);
+    for (int k = 0; k < 600 && w.v.mission.idx < 2; k++) fly(0.1f);
+    CHECK(w.v.mission.idx == 2);
+    float rmin = 1e9f, rmax = 0, vmin = 1e9f, aim = 0, swept = 0, t = 0;
+    float last = atan2f(w.s.pos.y - ORB_E, w.s.pos.x - ORB_N);
+    int paused = 0;
+    while (w.v.mode == FC_MODE_AUTO && w.v.mission.idx < w.v.mission.count - 1 && t < 200) {
+        fly(0.1f); t += 0.1f;
+        float rr = dist(ORB_N, ORB_E), a = atan2f(w.s.pos.y - ORB_E, w.s.pos.x - ORB_N), da = a - last;
+        swept += atan2f(sinf(da), cosf(da)); last = a;
+        rmin = fminf(rmin, rr); rmax = fmaxf(rmax, rr); vmin = fminf(vmin, speed()); aim = fmaxf(aim, aim_error());
+        if (laps > 1 && !paused && swept > 4) {           /* pause and resume on the ring */
+            paused = 1;
+            CHECK(command(MAV_CMD_DO_PAUSE_CONTINUE, 0, 0) == MAV_RESULT_ACCEPTED); fly(5.0f);
+            CHECK(command(MAV_CMD_DO_PAUSE_CONTINUE, 1, 0) == MAV_RESULT_ACCEPTED);
+            for (int k = 0; k < 100 && speed() < 1.0f; k++) fly(0.1f);
+            fly(2.0f);
+            last = atan2f(w.s.pos.y - ORB_E, w.s.pos.x - ORB_N);
+        }
+    }
+    printf("orbit     : %.0f m at %.0f m/s, %d lap(s): radius %.1f..%.1f m, never slower than %.1f m/s, nose within %.0f deg of the centre\n",
+           radius, speed_sp, laps, rmin, rmax, vmin, aim);
+    CHECK(rmin > 0.85f*radius - 0.5f && rmax < 1.1f*radius + 0.5f);
+    CHECK(vmin > 1.0f && aim < 20.0f);
+    CHECK(swept > 6.28f*(float)laps - 2.6f);
+    CHECK(until_disarmed(120) && w.v.mission.done && home_dist(&w) < 1.0f);
+
+    /* read back: the ROI is there, and sending the same items again is accepted */
+    uint8_t pl[8] = {1, 1, 0}; n_items = 0;
+    tell(MAV_ID_MISSION_REQUEST_LIST, pl, 3);
+    static mav_mission_item back[120];
+    int cnt = n_items, roi = 0;
+    for (int i = 0; i < cnt && i < 120; i++) {
+        mav_mission_request q = {(uint16_t)i, 1, 1, 0};
+        tell(MAV_ID_MISSION_REQUEST_INT, pl, mav_enc_mission_request_int(&q, pl));
+        back[i] = got;
+        if (got.command == 201 && abs(got.x - m[2].x) <= 2 && abs(got.y - m[2].y) <= 2) roi++;
+    }
+    CHECK(roi == 1 && upload(back, cnt) == MAV_MISSION_ACCEPTED);
+}
+
+/* the ROI turns the nose only where it applies, and only for the legs after it */
+static void roi_details(void)
+{
+    start();
+    mav_mission_item m[] = { item(MAV_CMD_NAV_WAYPOINT, 15, 0, 8), item(195, ORB_N, ORB_E, 0), item(MAV_CMD_NAV_WAYPOINT, 30, 0, 8),
+                             item(197, 0, 0, 0), item(MAV_CMD_NAV_WAYPOINT, 30, 60, 8) };
+    CHECK(upload(m, 5) == MAV_MISSION_ACCEPTED && w.v.mission.count == 3);
+    launch(8);
+    float yaw0, yaw1, yaw2, a, b;
+    fc_quat_to_euler(w.s.q, &a, &b, &yaw0);
+    CHECK(command(MAV_CMD_MISSION_START, 0, 0) == MAV_RESULT_ACCEPTED);
+    for (int k = 0; k < 300 && w.v.mission.idx < 1; k++) fly(0.1f);
+    fc_quat_to_euler(w.s.q, &a, &b, &yaw1);
+    CHECK(fabsf(yaw1 - yaw0) < 0.15f);
+    for (int k = 0; k < 300 && w.v.mission.idx < 2; k++) fly(0.1f);
+    CHECK(aim_error() < 10.0f);
+    fc_quat_to_euler(w.s.q, &a, &b, &yaw1);
+    fly(6.0f); fc_quat_to_euler(w.s.q, &a, &b, &yaw2);
+    CHECK(fabsf(yaw2 - yaw1) < 0.15f);
+    static mav_mission_item many[24];
+    for (int i = 0; i < 12; i++) { many[2*i] = item(201, 5 + (float)i, 9, 0); many[2*i + 1] = item(MAV_CMD_NAV_WAYPOINT, 5 + (float)i, 0, 8); }
+    start();
+    CHECK(upload(many, 24) == MAV_MISSION_NO_SPACE);                          /* more points than it can hold: said, not dropped */
+}
+
+static void hover_end(void)
+{
+    start();
+    mav_mission_item m[] = { item(MAV_CMD_NAV_WAYPOINT, 20, 0, 8), item(MAV_CMD_NAV_WAYPOINT, 20, 15, 8), item(17, 20, 15, 8) };
+    CHECK(upload(m, 3) == MAV_MISSION_ACCEPTED && w.v.mission.count == 2);
+    launch(8);
+    CHECK(command(MAV_CMD_MISSION_START, 0, 0) == MAV_RESULT_ACCEPTED);
+    fly(60.0f);
+    float d = dist(20, 15), h = -w.s.pos.z;
+    CHECK(w.v.armed && w.v.mode == FC_MODE_LOITER && w.v.mission.done && d < 0.7f && fabsf(h - 8) < 0.7f && speed() < 0.3f);
+    CHECK(command(MAV_CMD_DO_PAUSE_CONTINUE, 1, 0) == MAV_RESULT_DENIED);     /* finished: nothing to resume */
+    w.in.batt_v = w.v.batt_low_v - 0.2f; fly(3.0f);
+    CHECK(w.v.mode == FC_MODE_RTL);                                           /* it does not hover until it falls */
+    CHECK(until_disarmed(120) && home_dist(&w) < 1.0f);
+    printf("hover end : %.2f m from the last waypoint at %.1f m, home on low battery\n", d, h);
+
+    uint8_t pl[8] = {1, 1, 0}; n_items = 0;
+    tell(MAV_ID_MISSION_REQUEST_LIST, pl, 3);
+    mav_mission_request q = {(uint16_t)(n_items - 1), 1, 1, 0};
+    tell(MAV_ID_MISSION_REQUEST_INT, pl, mav_enc_mission_request_int(&q, pl));
+    CHECK(got.command == 17 && abs(got.x - m[2].x) <= 2 && abs(got.y - m[2].y) <= 2 && got.z == 8);
+
+    /* somewhere else and higher: goes there first. Flying on after an endless hover is refused */
+    start();
+    mav_mission_item k[] = { item(MAV_CMD_NAV_WAYPOINT, 20, 0, 8), item(17, 5, 20, 12) };
+    mav_mission_item b[] = { item(MAV_CMD_NAV_WAYPOINT, 20, 0, 8), item(17, 5, 20, 12), item(MAV_CMD_NAV_WAYPOINT, 0, 0, 8) };
+    CHECK(upload(b, 3) == MAV_MISSION_UNSUPPORTED);
+    CHECK(upload(k, 2) == MAV_MISSION_ACCEPTED);
+    launch(8);
+    CHECK(command(MAV_CMD_MISSION_START, 0, 0) == MAV_RESULT_ACCEPTED);
+    fly(40.0f);
+    CHECK(w.v.mode == FC_MODE_LOITER && dist(5, 20) < 0.7f && fabsf(-w.s.pos.z - 12) < 0.7f);
+}
+
 int main(void)
 {
+    orbit(10, 3, 1);
+    orbit(20, 5, 2);
+    orbit(5, 8, 1);
+    roi_details();
+    hover_end();
     fly_here();
     fly_here_refused();
     fly_here_in_mission();

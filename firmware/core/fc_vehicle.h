@@ -17,7 +17,7 @@ typedef enum {
     FC_MODE_LOITER,      /* sticks = ground velocity, throttle = climb rate */
     FC_MODE_RTL,         /* climb, fly home, land */
     FC_MODE_LAND,        /* descend and disarm */
-    FC_MODE_AUTO         /* fly the mission; when it is done RTL, or Land if it says so */
+    FC_MODE_AUTO         /* fly the mission; when it is done RTL, Land or Loiter, as it says */
 } fc_mode;
 
 /* failsafe flags */

@@ -95,29 +95,34 @@ static void to_global(const fc_gcs *g, float n, float e, int32_t *lat, int32_t *
 static int mission_item_at(const fc_gcs *g, const fc_vehicle *v, int seq, mav_mission_item *it)
 {
     const fc_mission *m = &v->mission;
-    float speed = -1; int spray = -1, k = 0;
+    float speed = -1; int spray = -1, roi = 0, k = 0;
     for (int i = 0; i < m->count; i++) {
         const fc_wp *w = &m->wp[i];
-        for (int step = 0; step < 3; step++) {
+        for (int step = 0; step < 4; step++) {
             mav_mission_item x; memset(&x, 0, sizeof x);
             x.frame = 2;  /* MAV_FRAME_MISSION */
             if (step == 0) { if (w->speed == speed) continue; speed = w->speed;
                              x.command = MAV_CMD_DO_CHANGE_SPEED; x.p1 = 1; x.p2 = speed; x.p3 = -1; }
             if (step == 1) { if (w->spray == spray) continue; spray = w->spray;
                              x.command = MAV_CMD_DO_SPRAYER; x.p1 = (float)spray; }
-            if (step == 2) { x.command = MAV_CMD_NAV_WAYPOINT;
+            if (step == 2) { if (w->roi == roi) continue; roi = w->roi;
+                             x.command = roi ? MAV_CMD_DO_SET_ROI : MAV_CMD_DO_SET_ROI_NONE;
+                             if (roi) { x.frame = MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
+                                        to_global(g, m->roi[roi-1].n, m->roi[roi-1].e, &x.x, &x.y); } }
+            if (step == 3) { x.command = MAV_CMD_NAV_WAYPOINT;
                              x.frame = v->terrain_follow ? MAV_FRAME_GLOBAL_TERRAIN_ALT_INT : MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
                              to_global(g, w->n, w->e, &x.x, &x.y); x.z = w->alt; }
             if (k == seq && it) { x.seq = (uint16_t)seq; x.autocontinue = 1; *it = x; }
             k++;
         }
     }
-    if (m->land_end && m->count) {
+    if (m->end != FC_END_HOME && m->count) {
         if (k == seq && it) {
             const fc_wp *w = &m->wp[m->count - 1];
             memset(it, 0, sizeof *it);
-            it->seq = (uint16_t)seq; it->autocontinue = 1; it->command = MAV_CMD_NAV_LAND;
-            it->frame = MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
+            it->seq = (uint16_t)seq; it->autocontinue = 1; it->command = m->end == FC_END_LAND ? MAV_CMD_NAV_LAND : MAV_CMD_NAV_LOITER_UNLIM;
+            it->frame = v->terrain_follow ? MAV_FRAME_GLOBAL_TERRAIN_ALT_INT : MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
+            if (m->end == FC_END_HOVER) it->z = w->alt;
             to_global(g, w->n, w->e, &it->x, &it->y);
         }
         k++;
@@ -144,11 +149,32 @@ static int fence_item_at(const fc_gcs *g, const fc_vehicle *v, int seq, mav_miss
     return k;
 }
 
+/* the altitude frame of a position item: 0, or a MAV_MISSION_* error. One kind per mission. */
+static int take_frame(fc_gcs *g, int frame)
+{
+    int terrain;
+    if (frame == MAV_FRAME_GLOBAL_RELATIVE_ALT || frame == MAV_FRAME_GLOBAL_RELATIVE_ALT_INT) terrain = 0;
+    else if (frame == MAV_FRAME_GLOBAL_TERRAIN_ALT || frame == MAV_FRAME_GLOBAL_TERRAIN_ALT_INT) terrain = 1;
+    else return MAV_MISSION_UNSUPPORTED_FRAME;
+    if (g->up_terrain >= 0 && g->up_terrain != terrain) return MAV_MISSION_UNSUPPORTED_FRAME;
+    g->up_terrain = terrain;
+    return 0;
+}
+
+static int add_wp(fc_gcs *g, float n, float e, float alt, int spray)
+{
+    fc_mission *m = &g->up_mission;
+    if (!fc_mission_add(m, n, e, alt, g->up_speed, spray)) return MAV_MISSION_NO_SPACE;
+    m->wp[m->count - 1].roi = g->up_roi;
+    return 0;
+}
+
 /* one uploaded item into the temporary mission / fence; returns a MAV_MISSION_* result */
 static int take_item(fc_gcs *g, const mav_mission_item *it)
 {
     float n = 0, e = 0, d = 0;
-    if (it->command == MAV_CMD_NAV_WAYPOINT || it->command == MAV_CMD_NAV_LAND || it->command >= MAV_CMD_FENCE_VERTEX_INCL)
+    const int has_pos = it->x || it->y;
+    if (has_pos || it->command == MAV_CMD_NAV_WAYPOINT || it->command >= MAV_CMD_FENCE_VERTEX_INCL)
         fc_geo_to_ned(&g->origin, it->x * 1e-7, it->y * 1e-7, g->origin.h0, &n, &e, &d);
 
     if (g->up_type == MAV_MISSION_TYPE_FENCE) {
@@ -173,15 +199,9 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
 
     switch (it->command) {
     case MAV_CMD_NAV_WAYPOINT: {
-        int terrain;
-        if (g->up_mission.land_end) return MAV_MISSION_UNSUPPORTED;       /* flying on after a landing */
-        if (it->frame == MAV_FRAME_GLOBAL_RELATIVE_ALT || it->frame == MAV_FRAME_GLOBAL_RELATIVE_ALT_INT) terrain = 0;
-        else if (it->frame == MAV_FRAME_GLOBAL_TERRAIN_ALT || it->frame == MAV_FRAME_GLOBAL_TERRAIN_ALT_INT) terrain = 1;
-        else return MAV_MISSION_UNSUPPORTED_FRAME;
-        if (g->up_terrain >= 0 && g->up_terrain != terrain) return MAV_MISSION_UNSUPPORTED_FRAME;  /* mixed */
-        g->up_terrain = terrain;
-        if (!fc_mission_add(&g->up_mission, n, e, it->z, g->up_speed, g->up_spray)) return MAV_MISSION_NO_SPACE;
-        return MAV_MISSION_ACCEPTED;
+        if (g->up_mission.end != FC_END_HOME) return MAV_MISSION_UNSUPPORTED;   /* flying on after the end */
+        int bad = take_frame(g, it->frame);
+        return bad ? bad : add_wp(g, n, e, it->z, g->up_spray);
     }
     case MAV_CMD_DO_CHANGE_SPEED:
         if (it->p2 > 0.0f) g->up_speed = it->p2;
@@ -193,14 +213,34 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
         return MAV_MISSION_ACCEPTED;
     case MAV_CMD_NAV_LAND: {
         fc_mission *m = &g->up_mission;
-        if (m->count && (it->x || it->y)) {
+        if (m->end != FC_END_HOME) return MAV_MISSION_ACCEPTED;      /* it never gets to a second end */
+        if (m->count && has_pos) {
             fc_wp last = m->wp[m->count - 1];
             if (hypotf(n - last.n, e - last.e) > m->accept &&    /* go there first, at the same height */
-                !fc_mission_add(m, n, e, last.alt, g->up_speed, 0)) return MAV_MISSION_NO_SPACE;
+                add_wp(g, n, e, last.alt, 0)) return MAV_MISSION_NO_SPACE;
         }
-        m->land_end = 1;
+        m->end = FC_END_LAND;
         return MAV_MISSION_ACCEPTED;
     }
+    case MAV_CMD_NAV_LOITER_UNLIM: {
+        fc_mission *m = &g->up_mission;
+        if (m->end != FC_END_HOME) return MAV_MISSION_ACCEPTED;
+        if (has_pos) {
+            int bad = take_frame(g, it->frame);
+            if (bad) return bad;
+            const fc_wp *l = m->count ? &m->wp[m->count - 1] : 0;
+            if ((!l || hypotf(n - l->n, e - l->e) > m->accept || fabsf(it->z - l->alt) > 0.1f) &&
+                add_wp(g, n, e, it->z, 0)) return MAV_MISSION_NO_SPACE;
+        }
+        m->end = FC_END_HOVER;
+        return MAV_MISSION_ACCEPTED;
+    }
+    case MAV_CMD_DO_SET_ROI: case MAV_CMD_DO_SET_ROI_LOCATION:
+        g->up_roi = has_pos ? fc_mission_add_roi(&g->up_mission, n, e) : 0;
+        return has_pos && !g->up_roi ? MAV_MISSION_NO_SPACE : MAV_MISSION_ACCEPTED;
+    case MAV_CMD_DO_SET_ROI_NONE:
+        g->up_roi = 0;
+        return MAV_MISSION_ACCEPTED;
     default:
         return MAV_MISSION_UNSUPPORTED;
     }
@@ -229,9 +269,10 @@ static void upload_done(fc_gcs *g, fc_vehicle *v)
     fc_mission_clear(m);
     for (int i = 0; i < g->up_mission.count; i++) {
         const fc_wp *w = &g->up_mission.wp[i];
-        fc_mission_add(m, w->n, w->e, w->alt, w->speed, w->spray);
+        if (fc_mission_add(m, w->n, w->e, w->alt, w->speed, w->spray)) m->wp[m->count - 1].roi = w->roi;
     }
-    m->land_end = g->up_mission.land_end;
+    m->end = g->up_mission.end;
+    memcpy(m->roi, g->up_mission.roi, sizeof m->roi); m->n_roi = g->up_mission.n_roi;
     if (g->up_terrain >= 0) v->terrain_follow = g->up_terrain;
     mission_ack(g, MAV_MISSION_ACCEPTED, MAV_MISSION_TYPE_MISSION);
     fc_gcs_text(g, MAV_SEVERITY_INFO, "Mission: %d waypoints%s", m->count, v->terrain_follow ? ", terrain following" : "");
@@ -250,7 +291,7 @@ static void upload_start(fc_gcs *g, const fc_vehicle *v, const mav_mission_count
     fc_mission_init(&g->up_mission);
     memset(&g->up_fence, 0, sizeof g->up_fence);
     g->up_speed = v->mission.count ? v->mission.wp[0].speed : 5.0f;
-    g->up_spray = 0; g->up_terrain = -1; g->up_poly_left = 0;
+    g->up_spray = 0; g->up_roi = 0; g->up_terrain = -1; g->up_poly_left = 0;
     if (c->count == 0) { g->up_active = 1; upload_done(g, (fc_vehicle *)v); return; }
     g->up_active = 1;
     request_item(g);
