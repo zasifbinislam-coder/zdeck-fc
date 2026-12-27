@@ -11,6 +11,7 @@ typedef struct { float n, e, alt, speed; int spray; } fc_wp;   /* spray: during 
 typedef struct {
     fc_wp wp[FC_MAX_WP];
     int   count;
+    int   land_end;      /* when done: 1 land at the last waypoint, 0 return home */
 
     /* tuning */
     float accept;        /* m: waypoint reached ... */

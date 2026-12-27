@@ -4,7 +4,7 @@ Portable C99, no hardware dependencies. Everything runs and is tested on a PC ag
 6-DOF simulator (`../sim/`). The RTOS / STM32 port calls into this code: see `../docs/RTOS_PORT.md`.
 
 ```
-make test      # builds and runs every test in tests/ (21 suites, ~30 s)
+make test      # builds and runs every test in tests/ (22 suites, ~30 s)
 make sitl      # the simulated aircraft speaking MAVLink over UDP, logging to sitl.bin
 ./sitl --speedup 10 --gcs 127.0.0.1:14550 [--hills]     # then open QGroundControl
 python3 ../tools/gcs_check.py 14550                      # scripted ground station (needs pymavlink)
@@ -30,7 +30,7 @@ python3 ../tools/gcs_check.py 14550                      # scripted ground stati
 | `fc_ekf` | 15-state error-state EKF: attitude, velocity, position, gyro bias, accel bias. GNSS (with receiver-delay compensation; velocity and position gated separately), baro, heading. GNSS reset after 5 s of rejections, baro reset after 2 s, vibration mode while the accelerometer clips, `fc_ekf_pos_ok` health |
 | `fc_alt` | Altitude hold / climb-rate control, learns hover thrust, tilt compensation |
 | `fc_pos` | Horizontal position and velocity control -> desired attitude; learns steady wind |
-| `fc_mission` | Waypoints, straight-line track following, stop at every waypoint, break-point resume, A-B field lane planner |
+| `fc_mission` | Waypoints, straight-line track following, stop at every waypoint, break-point resume, end at home or landing at the last point, A-B field lane planner |
 | `fc_terrain` | Radar terrain following: canopy height in the EKF altitude frame; a sudden rise is believed after 0.1 s, a sudden drop (crop gap, ditch) is held for 1 s, carrying on along the current slope; climb-rate feed-forward |
 | `fc_poly` | Polygon geometry: inside / signed distance, segment-stays-inside test, shortest path through a field with no-fly holes (visibility graph over the corners that stick in) |
 | `fc_survey` | Spray lanes over any field shape with obstacles: lanes split into cells where a notch or obstacle cuts them, cells flown back and forth nearest-first, every transit kept inside the field; outer swaths flush with the edge; optional strict edge (no swath over the boundary) |
@@ -63,7 +63,7 @@ python3 ../tools/gcs_check.py 14550                      # scripted ground stati
 | Battery low (2 s) | RTL (Land without position). Stays in Land if clipping forced it |
 | Battery critical (1 s) | Land; pilot cannot leave Land |
 | Tank dry (in Auto) | Save break point where the liquid stopped, RTL |
-| Leaving Auto for any reason | Save break point; Auto again resumes there, spray off on the way |
+| Leaving Auto for any reason | Save break point; Auto again resumes there, spray off on the way. The ground station's Pause (hold in Loiter) and Resume use this |
 | Accelerometer clipping (2 s average > 80 % of samples) | Land; pilot can only choose Land |
 | Radar lost > 1 s in a terrain-following mission | Break point, RTL (Land without position). Auto refused until the radar is back |
 | Outside the geofence (polygon, no-fly area, ceiling, radius) | RTL along a route inside the fence and round no-fly areas (Land without position). Acts again if the aircraft goes 10 m further out. Before it comes to that: arming refused outside the fence, missions leaving it refused, Loiter stops 2 m inside and slides along it, climb stops 2 m under the ceiling |
@@ -90,6 +90,7 @@ python3 ../tools/gcs_check.py 14550                      # scripted ground stati
 | `test_bidir` | Bidirectional DShot reply from captured edge times: jitter, timer wrap, lost edges rejected |
 | `test_mavlink` | 12 message types byte-for-byte against pymavlink frames (`tests/data/`), GCS frames v1/v2, corrupted and junk input |
 | `test_gcs_mission` | Mission upload through the ground-station link: frames 3/6 (relative) and 10/11 (terrain) taken alike, mixed or above-sea-level refused |
+| `test_gcs_flight` | Whole flights by MAVLink commands: pause mid-leg and mid-climb, resume, pause refused during a critical landing, mission ending in Land |
 | `test_log` | A terrain-following mission logged and parsed back; EKF replayed from the log matches to the bit; ring overflow drops whole records only |
 | `../tools/gcs_check.py` | (with the SITL) full ground-station session in pymavlink: params, fence, mission round trips, onboard planning, arm, take off, Auto to the end, RTL, landing |
 

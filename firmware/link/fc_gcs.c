@@ -112,6 +112,16 @@ static int mission_item_at(const fc_gcs *g, const fc_vehicle *v, int seq, mav_mi
             k++;
         }
     }
+    if (m->land_end && m->count) {
+        if (k == seq && it) {
+            const fc_wp *w = &m->wp[m->count - 1];
+            memset(it, 0, sizeof *it);
+            it->seq = (uint16_t)seq; it->autocontinue = 1; it->command = MAV_CMD_NAV_LAND;
+            it->frame = MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
+            to_global(g, w->n, w->e, &it->x, &it->y);
+        }
+        k++;
+    }
     return k;
 }
 
@@ -138,7 +148,7 @@ static int fence_item_at(const fc_gcs *g, const fc_vehicle *v, int seq, mav_miss
 static int take_item(fc_gcs *g, const mav_mission_item *it)
 {
     float n = 0, e = 0, d = 0;
-    if (it->command == MAV_CMD_NAV_WAYPOINT || it->command >= MAV_CMD_FENCE_VERTEX_INCL)
+    if (it->command == MAV_CMD_NAV_WAYPOINT || it->command == MAV_CMD_NAV_LAND || it->command >= MAV_CMD_FENCE_VERTEX_INCL)
         fc_geo_to_ned(&g->origin, it->x * 1e-7, it->y * 1e-7, g->origin.h0, &n, &e, &d);
 
     if (g->up_type == MAV_MISSION_TYPE_FENCE) {
@@ -164,6 +174,7 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
     switch (it->command) {
     case MAV_CMD_NAV_WAYPOINT: {
         int terrain;
+        if (g->up_mission.land_end) return MAV_MISSION_UNSUPPORTED;       /* flying on after a landing */
         if (it->frame == MAV_FRAME_GLOBAL_RELATIVE_ALT || it->frame == MAV_FRAME_GLOBAL_RELATIVE_ALT_INT) terrain = 0;
         else if (it->frame == MAV_FRAME_GLOBAL_TERRAIN_ALT || it->frame == MAV_FRAME_GLOBAL_TERRAIN_ALT_INT) terrain = 1;
         else return MAV_MISSION_UNSUPPORTED_FRAME;
@@ -178,8 +189,18 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
     case MAV_CMD_DO_SPRAYER:
         g->up_spray = it->p1 > 0.5f;
         return MAV_MISSION_ACCEPTED;
-    case MAV_CMD_NAV_TAKEOFF: case MAV_CMD_NAV_RETURN_TO_LAUNCH: case MAV_CMD_NAV_LAND:
+    case MAV_CMD_NAV_TAKEOFF: case MAV_CMD_NAV_RETURN_TO_LAUNCH:
         return MAV_MISSION_ACCEPTED;
+    case MAV_CMD_NAV_LAND: {
+        fc_mission *m = &g->up_mission;
+        if (m->count && (it->x || it->y)) {
+            fc_wp last = m->wp[m->count - 1];
+            if (hypotf(n - last.n, e - last.e) > m->accept &&    /* go there first, at the same height */
+                !fc_mission_add(m, n, e, last.alt, g->up_speed, 0)) return MAV_MISSION_NO_SPACE;
+        }
+        m->land_end = 1;
+        return MAV_MISSION_ACCEPTED;
+    }
     default:
         return MAV_MISSION_UNSUPPORTED;
     }
@@ -210,6 +231,7 @@ static void upload_done(fc_gcs *g, fc_vehicle *v)
         const fc_wp *w = &g->up_mission.wp[i];
         fc_mission_add(m, w->n, w->e, w->alt, w->speed, w->spray);
     }
+    m->land_end = g->up_mission.land_end;
     if (g->up_terrain >= 0) v->terrain_follow = g->up_terrain;
     mission_ack(g, MAV_MISSION_ACCEPTED, MAV_MISSION_TYPE_MISSION);
     fc_gcs_text(g, MAV_SEVERITY_INFO, "Mission: %d waypoints%s", m->count, v->terrain_follow ? ", terrain following" : "");
@@ -255,6 +277,17 @@ static void command(fc_gcs *g, fc_vehicle *v, const fc_inputs *in, const mav_com
     case MAV_CMD_NAV_RETURN_TO_LAUNCH: set_mode_req(g, v, FC_MODE_RTL, c->command); return;
     case MAV_CMD_NAV_LAND:        set_mode_req(g, v, FC_MODE_LAND, c->command); return;
     case MAV_CMD_MISSION_START:   set_mode_req(g, v, FC_MODE_AUTO, c->command); return;
+    case MAV_CMD_DO_PAUSE_CONTINUE: {
+        int go = c->p[0] > 0.5f;
+        /* in the air only, and "go on" needs something that was interrupted */
+        if (!v->armed || v->landed || (go && !v->mission.resume_valid && v->mode != FC_MODE_AUTO)) {
+            send_ack(g, c->command, MAV_RESULT_DENIED);
+            return;
+        }
+        v->gcs_hold = !go;
+        set_mode_req(g, v, go ? FC_MODE_AUTO : FC_MODE_LOITER, c->command);
+        return;
+    }
     case MAV_CMD_NAV_TAKEOFF:
         if (!v->armed || !v->landed || !(c->p[6] > 0.5f && c->p[6] < 100.0f)) { send_ack(g, c->command, MAV_RESULT_DENIED); return; }
         v->gcs_takeoff = c->p[6];

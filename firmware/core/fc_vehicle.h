@@ -17,7 +17,7 @@ typedef enum {
     FC_MODE_LOITER,      /* sticks = ground velocity, throttle = climb rate */
     FC_MODE_RTL,         /* climb, fly home, land */
     FC_MODE_LAND,        /* descend and disarm */
-    FC_MODE_AUTO         /* fly the mission; RTL when it is done */
+    FC_MODE_AUTO         /* fly the mission; when it is done RTL, or Land if it says so */
 } fc_mode;
 
 /* failsafe flags */
@@ -88,6 +88,7 @@ typedef struct {
     /* requests from the ground station (fc_gcs), consumed by the next update */
     int      gcs_arm;                    /* 1 arm, -1 disarm (landed only), -2 force disarm */
     int      gcs_mode;                   /* -1 none, else an fc_mode */
+    int      gcs_hold;                   /* 1: stop and hold here, if (now) in Loiter */
     float    gcs_takeoff;                /* > 0: take off to this height (Loiter/AltHold, on the ground) */
 
     /* outputs besides the motors */

@@ -133,7 +133,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
 
         /* the ground station may arm too, but the RC link must be there (pilot can take over) */
         int gcs = v->gcs_arm == 1; v->gcs_arm = 0;
-        v->gcs_mode = -1; v->gcs_takeoff = 0.0f;      /* only meaningful in the air: never kept */
+        v->gcs_mode = -1; v->gcs_hold = 0; v->gcs_takeoff = 0.0f;      /* only meaningful in the air: never kept */
         if (in->rc_ok) {
             int flick = in->arm && !v->arm_prev;      /* needs a fresh flick of the switch */
             if ((flick || gcs) && !f) {
@@ -253,6 +253,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     if (v->mode != v->mode_prev) {
         v->alt_sp = alt; v->pos_sp = in->pos;
         v->rtl_phase = 0; v->land_t = 0;
+        v->takeoff_active = 0;       /* or a later Loiter would go on climbing to the take-off height */
         v->rtl_target_alt = alt > -v->home.z + v->rtl_alt ? alt : -v->home.z + v->rtl_alt;
         if ((v->fence.enable & FC_FENCE_ALT) && v->rtl_target_alt > -v->home.z + v->fence.max_alt - 1.0f)
             v->rtl_target_alt = -v->home.z + v->fence.max_alt - 1.0f;
@@ -278,6 +279,10 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
             v->flow_ok_n = in->pos.x; v->flow_ok_e = in->pos.y;
         }
         v->mode_prev = v->mode;
+    }
+    if (v->gcs_hold) {                              /* pause: also stops a take-off already in Loiter */
+        v->gcs_hold = 0;
+        if (v->mode == FC_MODE_LOITER) { v->takeoff_active = 0; v->alt_sp = alt; v->pos_sp = in->pos; }
     }
 
     /* ---- sticks (ignored when RC is missing) ---- */
@@ -387,7 +392,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
             }   /* else: radar gap, keep the last target until it comes back or the failsafe acts */
             spray_leg = nav.spray;
         } else {
-            v->mode = FC_MODE_RTL;                     /* mission finished; RTL starts next tick */
+            v->mode = v->mission.land_end ? FC_MODE_LAND : FC_MODE_RTL;   /* finished; starts next tick */
             use_pos = 1;
         }
         break;

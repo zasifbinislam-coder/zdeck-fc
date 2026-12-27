@@ -48,6 +48,7 @@
 #define MAV_CMD_NAV_TAKEOFF           22
 #define MAV_CMD_DO_SET_MODE           176
 #define MAV_CMD_DO_CHANGE_SPEED       178
+#define MAV_CMD_DO_PAUSE_CONTINUE     193
 #define MAV_CMD_DO_FENCE_ENABLE       207
 #define MAV_CMD_DO_SPRAYER            216    /* ardupilotmega dialect */
 #define MAV_CMD_MISSION_START         300

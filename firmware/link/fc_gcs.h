@@ -11,13 +11,15 @@
  *       VFR_HUD, DISTANCE_SENSOR (radar), MISSION_CURRENT, HOME_POSITION, STATUSTEXT on events
  *  in:  COMMAND_LONG  arm/disarm (400, 21196 = force), DO_SET_MODE (custom mode = fc_mode),
  *                     RTL (20), LAND (21), TAKEOFF (22, p7 = m), MISSION_START (300),
+ *                     DO_PAUSE_CONTINUE (193: p1 0 = hold in Loiter, 1 = go on from the break point),
  *                     DO_FENCE_ENABLE (207), USER_1 (31010) = plan spray lanes over the fence
  *                     polygon: p1 swath m, p2 lane heading deg (-1 auto), p3 height m, p4 speed m/s
  *       SET_MODE, PARAM_REQUEST_LIST/READ, PARAM_SET
  *       mission protocol (upload + download, MISSION_CLEAR_ALL) for
  *         missions: NAV_WAYPOINT in frame 3/6 (relative alt) or 10/11 (terrain alt = terrain following),
  *                   DO_CHANGE_SPEED, DO_SPRAYER (ardupilotmega 216: spray on the following legs);
- *                   TAKEOFF/RTL/LAND items are accepted and ignored (the vehicle does those itself)
+ *                   LAND as the last item: land there (no position: at the last waypoint), else RTL;
+ *                   TAKEOFF/RTL items are accepted and ignored (the vehicle does those itself)
  *         fences:   polygon vertices, inclusion (5001, one) and exclusion (5002, up to 4)
  * Positions in lat/lon need the local origin (home / EKF origin) set first. */
 

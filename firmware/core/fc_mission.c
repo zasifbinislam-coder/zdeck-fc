@@ -13,7 +13,7 @@ void fc_mission_init(fc_mission *m)
 
 void fc_mission_clear(fc_mission *m)
 {
-    m->count = 0;
+    m->count = 0; m->land_end = 0;
     fc_mission_restart(m);
 }
 
