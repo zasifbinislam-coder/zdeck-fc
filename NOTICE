@@ -1,8 +1,11 @@
 zdeck-fc
-Copyright 2026 Zasif Bin Islam
+Copyright 2026 Zasif Bin Islam. All rights reserved. See LICENSE.
+
+Third-party files:
 
 The configuration files in firmware/port/h743_nucleo/cfg/ that carry a ChibiOS header are
-Copyright (C) 2006-2026 Giovanni Di Sirio, licensed under the Apache License, Version 2.0.
+Copyright (C) 2006-2026 Giovanni Di Sirio, licensed under the Apache License, Version 2.0
+(see LICENSES/Apache-2.0.txt).
 
 firmware/port/h743_nucleo/cfg/ffconf.h is a configuration file for FatFs, Copyright (C) ChaN,
 and stays under the FatFs license.
