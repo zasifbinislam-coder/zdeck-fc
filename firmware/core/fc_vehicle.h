@@ -28,6 +28,7 @@ typedef enum {
 #define FC_FS_TANK      16u   /* spray tank ran dry during a mission */
 #define FC_FS_VIBE      32u   /* accelerometer clipping most of the time: attitude untrustworthy */
 #define FC_FS_RADAR     64u   /* terrain-following mission lost its radar */
+#define FC_CAM_PULSE    0.1f  /* s: shutter line high for one picture, and at least as long low after it */
 #define FC_FS_FENCE     128u  /* outside the geofence */
 
 /* reasons arming is refused */
@@ -96,12 +97,16 @@ typedef struct {
     /* outputs besides the motors */
     float    pump;                       /* spray pump command 0..1 */
     int      spray_on;
+    int      cam;                        /* camera shutter line: 1 for FC_CAM_PULSE at each photo */
+    unsigned photos;                     /* taken since the mission was started from its beginning */
 
     /* state */
     int      armed, landed, home_valid;
     int      gcs_armed;                  /* armed by the ground station, not the switch */
     int      takeoff_active;
     float    takeoff_alt;
+    int      cam_on;                     /* taking pictures by distance */
+    float    cam_t, cam_n, cam_e;        /* s since the last picture, and where it was */
     int      goto_active;                /* Loiter is flying to goto_*; a stick movement ends it */
     float    goto_n, goto_e, goto_alt;
     fc_mode  mode;

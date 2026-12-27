@@ -11,6 +11,7 @@ Nucleo-H743ZI bring-up board on ChibiOS 21.11 (`ext/ChibiOS`) with Arm GNU 13.3
 | ICM-42688-P, MS5611 | SPI1 12.5 MHz, mode 3, via non-cacheable SRAM3 | PA5 SCK, PA6 MISO, PB5 MOSI, CS PD14 / PD15 |
 | 4 motors, DShot600 | TIM1 CH1–4, DMA burst | PE9, PE11, PE13, PE14 |
 | Pump (servo PWM 1–2 ms) | TIM4 CH1 | PD12 |
+| Camera shutter (3.3 V, high 0.1 s per picture; use an optocoupler or the camera's trigger adapter) | GPIO | PD13 |
 | MAVLink | USART3 = ST-Link virtual COM (USB) | — |
 | GNSS (u-blox, 115200) | USART2 | PD5 TX, PD6 RX |
 | Radar / rangefinder | USART6 | PC6 TX, PC7 RX |

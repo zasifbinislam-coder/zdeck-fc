@@ -30,7 +30,7 @@ python3 ../tools/gcs_check.py 14550                      # scripted ground stati
 | `fc_ekf` | 15-state error-state EKF: attitude, velocity, position, gyro bias, accel bias. GNSS (with receiver-delay compensation; velocity and position gated separately), baro, heading. GNSS reset after 5 s of rejections, baro reset after 2 s, vibration mode while the accelerometer clips, `fc_ekf_pos_ok` health |
 | `fc_alt` | Altitude hold / climb-rate control, learns hover thrust, tilt compensation |
 | `fc_pos` | Horizontal position and velocity control -> desired attitude; learns steady wind |
-| `fc_mission` | Waypoints, straight-line track following, stop at every waypoint (flies on round a point of interest, nose on it: orbits), break-point resume, end at home, landing or hovering at the last point, A-B field lane planner |
+| `fc_mission` | Waypoints, straight-line track following, stop at every waypoint (flies on round a point of interest, nose on it: orbits), photo legs (a picture every so many metres, nose along the line), break-point resume, end at home, landing or hovering at the last point, A-B field lane planner |
 | `fc_terrain` | Radar terrain following: canopy height in the EKF altitude frame; a sudden rise is believed after 0.1 s, a sudden drop (crop gap, ditch) is held for 1 s, carrying on along the current slope; climb-rate feed-forward |
 | `fc_poly` | Polygon geometry: inside / signed distance, segment-stays-inside test, shortest path through a field with no-fly holes (visibility graph over the corners that stick in) |
 | `fc_survey` | Spray lanes over any field shape with obstacles: lanes split into cells where a notch or obstacle cuts them, cells flown back and forth nearest-first, every transit kept inside the field; outer swaths flush with the edge; optional strict edge (no swath over the boundary) |
@@ -90,7 +90,7 @@ python3 ../tools/gcs_check.py 14550                      # scripted ground stati
 | `test_bidir` | Bidirectional DShot reply from captured edge times: jitter, timer wrap, lost edges rejected |
 | `test_mavlink` | 12 message types byte-for-byte against pymavlink frames (`tests/data/`), GCS frames v1/v2, corrupted and junk input |
 | `test_gcs_mission` | Mission upload through the ground-station link: frames 3/6 (relative) and 10/11 (terrain) taken alike, mixed or above-sea-level refused |
-| `test_gcs_flight` | Whole flights by MAVLink commands: pause mid-leg and mid-climb, resume, pause refused during a critical landing, fly here (new target on the way, pilot takes over, refused outside the fence or too far), orbits (radius, no stops, nose on the centre), mission ending in Land or hover |
+| `test_gcs_flight` | Whole flights by MAVLink commands: pause mid-leg and mid-climb, resume, pause refused during a critical landing, fly here (new target on the way, pilot takes over, refused outside the fence or too far), orbits (radius, no stops, nose on the centre), photo surveys (spacing, nose along the line, none between lines or while paused), mission ending in Land or hover |
 | `test_log` | A terrain-following mission logged and parsed back; EKF replayed from the log matches to the bit; ring overflow drops whole records only |
 | `../tools/gcs_check.py` | (with the SITL) full ground-station session in pymavlink: params, fence, mission round trips, onboard planning, arm, take off, Auto to the end, RTL, landing |
 

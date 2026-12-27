@@ -26,7 +26,7 @@ void fc_mission_restart(fc_mission *m)
 int fc_mission_add(fc_mission *m, float n, float e, float alt, float speed, int spray)
 {
     if (m->count >= FC_MAX_WP || speed <= 0.0f) return 0;
-    fc_wp w = {n, e, alt, speed, spray, 0};
+    fc_wp w = {n, e, alt, speed, spray, 0, 0.0f};
     m->wp[m->count++] = w;
     m->done = 0;
     return 1;
@@ -56,7 +56,7 @@ void fc_mission_start(fc_mission *m, float n, float e, float alt)
 static fc_wp leg_target(const fc_mission *m)
 {
     if (m->to_resume) {
-        fc_wp w = {m->r_n, m->r_e, m->r_alt, m->wp[m->resume_idx].speed, 0, m->wp[m->resume_idx].roi};
+        fc_wp w = {m->r_n, m->r_e, m->r_alt, m->wp[m->resume_idx].speed, 0, m->wp[m->resume_idx].roi, 0.0f};
         return w;
     }
     return m->wp[m->idx];
@@ -125,6 +125,17 @@ int fc_mission_nav(fc_mission *m, float n, float e, float gs, fc_nav *o)
     fc_wp b = leg_target(m);
     float dn = b.n - m->an, de = b.e - m->ae, len = sqrtf(dn*dn + de*de);
     o->len = len;
+    o->photo = b.photo;
+    if (!b.roi) {
+        /* photo line: nose along it, turned already on the way to its start (or back to it) */
+        float pn = dn, pe = de;
+        int line = b.photo > 0.0f, next = m->to_resume ? m->resume_idx : m->idx + 1;
+        if (!line && next < m->count && m->wp[next].photo > 0.0f && !m->wp[next].roi) {
+            line = 1; pn = m->wp[next].n - b.n; pe = m->wp[next].e - b.e;
+        }
+        float pl = sqrtf(pn*pn + pe*pe);
+        if (line && pl > 0.05f) { o->aim = 1; o->aim_n = n + 100.0f*pn/pl; o->aim_e = e + 100.0f*pe/pl; }
+    }
     if (b.roi) { o->aim = 1; o->aim_n = m->roi[b.roi - 1].n; o->aim_e = m->roi[b.roi - 1].e; }
 
     if (len < 0.05f) {                   /* degenerate leg: fly straight to the point */

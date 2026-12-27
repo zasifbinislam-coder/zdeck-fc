@@ -95,10 +95,10 @@ static void to_global(const fc_gcs *g, float n, float e, int32_t *lat, int32_t *
 static int mission_item_at(const fc_gcs *g, const fc_vehicle *v, int seq, mav_mission_item *it)
 {
     const fc_mission *m = &v->mission;
-    float speed = -1; int spray = -1, roi = 0, k = 0;
+    float speed = -1, photo = 0; int spray = -1, roi = 0, k = 0;
     for (int i = 0; i < m->count; i++) {
         const fc_wp *w = &m->wp[i];
-        for (int step = 0; step < 4; step++) {
+        for (int step = 0; step < 5; step++) {
             mav_mission_item x; memset(&x, 0, sizeof x);
             x.frame = 2;  /* MAV_FRAME_MISSION */
             if (step == 0) { if (w->speed == speed) continue; speed = w->speed;
@@ -109,7 +109,9 @@ static int mission_item_at(const fc_gcs *g, const fc_vehicle *v, int seq, mav_mi
                              x.command = roi ? MAV_CMD_DO_SET_ROI : MAV_CMD_DO_SET_ROI_NONE;
                              if (roi) { x.frame = MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
                                         to_global(g, m->roi[roi-1].n, m->roi[roi-1].e, &x.x, &x.y); } }
-            if (step == 3) { x.command = MAV_CMD_NAV_WAYPOINT;
+            if (step == 3) { if (w->photo == photo) continue; photo = w->photo;
+                             x.command = MAV_CMD_DO_SET_CAM_TRIGG_DIST; x.p1 = photo; x.p3 = photo > 0.0f; }
+            if (step == 4) { x.command = MAV_CMD_NAV_WAYPOINT;
                              x.frame = v->terrain_follow ? MAV_FRAME_GLOBAL_TERRAIN_ALT_INT : MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
                              to_global(g, w->n, w->e, &x.x, &x.y); x.z = w->alt; }
             if (k == seq && it) { x.seq = (uint16_t)seq; x.autocontinue = 1; *it = x; }
@@ -165,7 +167,7 @@ static int add_wp(fc_gcs *g, float n, float e, float alt, int spray)
 {
     fc_mission *m = &g->up_mission;
     if (!fc_mission_add(m, n, e, alt, g->up_speed, spray)) return MAV_MISSION_NO_SPACE;
-    m->wp[m->count - 1].roi = g->up_roi;
+    m->wp[m->count - 1].roi = g->up_roi; m->wp[m->count - 1].photo = g->up_photo;
     return 0;
 }
 
@@ -238,6 +240,10 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
     case MAV_CMD_DO_SET_ROI: case MAV_CMD_DO_SET_ROI_LOCATION:
         g->up_roi = has_pos ? fc_mission_add_roi(&g->up_mission, n, e) : 0;
         return has_pos && !g->up_roi ? MAV_MISSION_NO_SPACE : MAV_MISSION_ACCEPTED;
+    case MAV_CMD_DO_SET_CAM_TRIGG_DIST:
+        if (!(it->p1 >= 0.0f && it->p1 <= 1000.0f)) return MAV_MISSION_UNSUPPORTED;      /* also NaN */
+        g->up_photo = it->p1;
+        return MAV_MISSION_ACCEPTED;
     case MAV_CMD_DO_SET_ROI_NONE:
         g->up_roi = 0;
         return MAV_MISSION_ACCEPTED;
@@ -269,7 +275,7 @@ static void upload_done(fc_gcs *g, fc_vehicle *v)
     fc_mission_clear(m);
     for (int i = 0; i < g->up_mission.count; i++) {
         const fc_wp *w = &g->up_mission.wp[i];
-        if (fc_mission_add(m, w->n, w->e, w->alt, w->speed, w->spray)) m->wp[m->count - 1].roi = w->roi;
+        if (fc_mission_add(m, w->n, w->e, w->alt, w->speed, w->spray)) m->wp[m->count - 1] = *w;
     }
     m->end = g->up_mission.end;
     memcpy(m->roi, g->up_mission.roi, sizeof m->roi); m->n_roi = g->up_mission.n_roi;
@@ -291,7 +297,7 @@ static void upload_start(fc_gcs *g, const fc_vehicle *v, const mav_mission_count
     fc_mission_init(&g->up_mission);
     memset(&g->up_fence, 0, sizeof g->up_fence);
     g->up_speed = v->mission.count ? v->mission.wp[0].speed : 5.0f;
-    g->up_spray = 0; g->up_roi = 0; g->up_terrain = -1; g->up_poly_left = 0;
+    g->up_spray = 0; g->up_roi = 0; g->up_photo = 0; g->up_terrain = -1; g->up_poly_left = 0;
     if (c->count == 0) { g->up_active = 1; upload_done(g, (fc_vehicle *)v); return; }
     g->up_active = 1;
     request_item(g);
@@ -557,7 +563,10 @@ void fc_gcs_update(fc_gcs *g, fc_vehicle *v, const fc_inputs *in, const fc_gcs_s
     unsigned new_fs = v->failsafe & ~g->last_fs;
     for (unsigned b = 1; b <= FC_FS_FENCE; b <<= 1)
         if (new_fs & b) fc_gcs_text(g, MAV_SEVERITY_CRITICAL, "Failsafe: %s -> %s", fs_name(b), fc_mode_name(v->mode));
-    if (v->mission.done && !g->last_done) fc_gcs_text(g, MAV_SEVERITY_INFO, "Mission complete");
+    if (v->mission.done && !g->last_done) {
+        if (v->photos) fc_gcs_text(g, MAV_SEVERITY_INFO, "Mission complete, %u photos", v->photos);
+        else fc_gcs_text(g, MAV_SEVERITY_INFO, "Mission complete");
+    }
     g->last_mode = (int)v->mode; g->last_armed = v->armed; g->last_fs = v->failsafe; g->last_done = v->mission.done;
 
     /* upload: re-ask for the missing item, give up after 5 tries */

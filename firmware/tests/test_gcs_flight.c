@@ -1,5 +1,5 @@
 /* Missions flown from the ground station, every order sent as a MAVLink message:
- * pause and resume, fly here, orbits, and where a mission ends (home, Land, or hover). */
+ * pause and resume, fly here, orbits, photo surveys, and where a mission ends (home, Land, or hover). */
 #include "harness.h"
 #include "../link/fc_gcs.h"
 #include <stdlib.h>
@@ -28,12 +28,30 @@ static void on_send(void *ctx, const uint8_t *b, int n)
     }
 }
 
+/* every photo: where, and which way the nose pointed */
+static struct { float n, e, yaw, t; } shot[200];
+static int n_shot, cam_was;
+static float pulse, pulse_min;
+static void watch_camera(void)
+{
+    if (w.v.cam && !cam_was && n_shot < 200) {
+        float a, b;
+        shot[n_shot].n = w.s.pos.x; shot[n_shot].e = w.s.pos.y; shot[n_shot].t = w.t;
+        fc_quat_to_euler(w.s.q, &a, &b, &shot[n_shot].yaw);
+        n_shot++; pulse = 0;
+    }
+    if (w.v.cam) pulse += DT;
+    if (!w.v.cam && cam_was) pulse_min = fminf(pulse_min, pulse);
+    cam_was = w.v.cam;
+}
+
 static void fly(float secs)
 {
     static fc_gcs_sensors sn;
     for (int n = (int)(secs / DT); n > 0; n--) {
         w.in.throttle = w.v.armed ? 0.5f : 0.0f;
         tick(&w);
+        watch_camera();
         sn.time_us = T_US(&w); sn.batt_a = -1;
         fc_gcs_update(&g, &w.v, &w.in, &sn, DT);
     }
@@ -465,8 +483,78 @@ static void hover_end(void)
     CHECK(w.v.mode == FC_MODE_LOITER && dist(5, 20) < 0.7f && fabsf(-w.s.pos.z - 12) < 0.7f);
 }
 
+static mav_mission_item cam_item(float d)
+{
+    mav_mission_item it; memset(&it, 0, sizeof it);
+    it.command = 206; it.frame = 2; it.p1 = d; it.p3 = d > 0;
+    return it;
+}
+
+/* "Easy area" with photos: each line is start, camera on, end, camera off. Lines run east, so the
+ * nose (north at take-off) has to turn; line 2 is flown back west. */
+static void photo_survey(int with_pause)
+{
+    const float D = 4.0f, LEN = 42.0f, GAP = 6.0f;
+    static mav_mission_item m[20];
+    int k = 0;
+    start();
+    m[k++] = item(MAV_CMD_NAV_TAKEOFF, 0, 0, 10);
+    m[k++] = item(MAV_CMD_DO_CHANGE_SPEED, 0, 0, 0);
+    for (int i = 0; i < 3; i++) {
+        float n = 10 + GAP*(float)i, e0 = i % 2 ? 5 + LEN : 5, e1 = i % 2 ? 5 : 5 + LEN;
+        m[k++] = item(MAV_CMD_NAV_WAYPOINT, n, e0, 10); m[k++] = cam_item(D);
+        m[k++] = item(MAV_CMD_NAV_WAYPOINT, n, e1, 10); m[k++] = cam_item(0);
+    }
+    m[k++] = item(MAV_CMD_NAV_RETURN_TO_LAUNCH, 0, 0, 0);
+    CHECK(upload(m, k) == MAV_MISSION_ACCEPTED && w.v.mission.count == 6);
+    launch(10);
+    n_shot = 0; pulse_min = 1e9f; cam_was = 0;
+    CHECK(command(MAV_CMD_MISSION_START, 0, 0) == MAV_RESULT_ACCEPTED);
+    if (with_pause) {
+        for (int j = 0; j < 600 && !(w.v.mission.idx == 1 && w.s.pos.y > 25); j++) fly(0.1f);
+        CHECK(command(MAV_CMD_DO_PAUSE_CONTINUE, 0, 0) == MAV_RESULT_ACCEPTED);
+        fly(0.2f);
+        int before = n_shot; fly(8.0f);
+        CHECK(n_shot == before && !w.v.cam);                                  /* none while hovering */
+        CHECK(command(MAV_CMD_DO_PAUSE_CONTINUE, 1, 0) == MAV_RESULT_ACCEPTED);
+    }
+    CHECK(until_disarmed(200) && w.v.mission.done && !w.v.cam);
+    int per[3] = {0}, stray = 0;
+    float gap_max = 0, gap_min = 1e9f, aim = 0, first = 0;
+    for (int i = 0; i < n_shot; i++) {
+        int l = (int)lroundf((shot[i].n - 10) / GAP);
+        float want = l == 1 ? -90.0f*D2R : 90.0f*D2R, d = shot[i].yaw - want;
+        if (l < 0 || l > 2 || fabsf(shot[i].n - 10 - GAP*(float)l) > 0.5f) { stray++; continue; }
+        aim = fmaxf(aim, fabsf(atan2f(sinf(d), cosf(d))) / D2R);
+        if (per[l]) { float g1 = fabsf(shot[i].e - shot[i-1].e); gap_max = fmaxf(gap_max, g1); gap_min = fminf(gap_min, g1); }
+        else first = fmaxf(first, fabsf(shot[i].e - (l == 1 ? 5 + LEN : 5)));
+        per[l]++;
+    }
+    printf("photos    : %d+%d+%d%s, %.2f..%.2f m apart (want %.0f), first %.2f m from the line start, nose within %.0f deg of the line, pulse %.0f ms\n",
+           per[0], per[1], per[2], with_pause ? " with a pause" : "", gap_min, gap_max, D, first, aim, pulse_min*1000);
+    CHECK(stray == 0 && per[1] == 11 && per[2] == 11 && (with_pause ? per[0] >= 11 && per[0] <= 13 : per[0] == 11));
+    CHECK(gap_max < D + 0.4f && (with_pause || gap_min > D - 0.4f));
+    CHECK(first < 0.6f && aim < 12.0f && pulse_min > 0.08f && pulse_min < 0.15f);
+    CHECK((int)w.v.photos == n_shot);
+
+    uint8_t pl[8] = {1, 1, 0}; n_items = 0;
+    tell(MAV_ID_MISSION_REQUEST_LIST, pl, 3);
+    static mav_mission_item back[40];
+    int cnt = n_items, on = 0, off = 0;
+    for (int i = 0; i < cnt && i < 40; i++) {
+        mav_mission_request q = {(uint16_t)i, 1, 1, 0};
+        tell(MAV_ID_MISSION_REQUEST_INT, pl, mav_enc_mission_request_int(&q, pl));
+        back[i] = got;
+        if (got.command == 206) { if (got.p1 == D) on++; else if (got.p1 == 0) off++; }
+    }
+    CHECK(on == 3 && off == 2 && upload(back, cnt) == MAV_MISSION_ACCEPTED);
+    m[3] = cam_item(NAN); CHECK(upload(m, k) != MAV_MISSION_ACCEPTED);
+}
+
 int main(void)
 {
+    photo_survey(0);
+    photo_survey(1);
     orbit(10, 3, 1);
     orbit(20, 5, 2);
     orbit(5, 8, 1);

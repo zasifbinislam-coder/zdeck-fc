@@ -55,6 +55,7 @@
 #define MAV_CMD_DO_SET_ROI_LOCATION   195
 #define MAV_CMD_DO_SET_ROI_NONE       197
 #define MAV_CMD_DO_SET_ROI            201
+#define MAV_CMD_DO_SET_CAM_TRIGG_DIST 206
 #define MAV_CMD_DO_FENCE_ENABLE       207
 #define MAV_CMD_DO_SPRAYER            216    /* ardupilotmega dialect */
 #define MAV_CMD_MISSION_START         300

@@ -45,6 +45,7 @@ void fc_vehicle_init(fc_vehicle *v)
     v->terrain_min_agl = 3.0f; v->terrain_kp = 1.5f;
     v->landed = 1;
     v->gcs_mode = -1;
+    v->cam_t = 10.0f;                               /* no picture at power-up */
 }
 
 static void reset_controllers(fc_vehicle *v)
@@ -105,6 +106,11 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     const float ct = in->q.w*in->q.w - in->q.x*in->q.x - in->q.y*in->q.y + in->q.z*in->q.z;
     for (int k = 0; k < FC_MAX_MOTORS; k++) out[k] = 0.0f;
     v->pump = 0.0f; v->spray_on = 0;            /* only switched on at the end of a flying tick */
+
+    const int cam_was_on = v->cam_on;               /* the shutter line ends its pulse whatever happens below */
+    v->cam_on = 0;
+    v->cam_t = fminf(v->cam_t + dt, 10.0f);
+    v->cam = v->cam_t < FC_CAM_PULSE;
 
     /* ---- health timers ---- */
     v->rc_lost_t   = in->rc_ok ? 0.0f : v->rc_lost_t + dt;
@@ -278,6 +284,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
             fc_mission_start(&v->mission, in->pos.x, in->pos.y,
                              v->terrain_follow ? alt - v->terrain.ground : alt);
             v->flow_ok_n = in->pos.x; v->flow_ok_e = in->pos.y;
+            if (!v->mission.to_resume) v->photos = 0;
         }
         v->mode_prev = v->mode;
     }
@@ -408,6 +415,15 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
                 following = 1;
             }   /* else: radar gap, keep the last target until it comes back or the failsafe acts */
             spray_leg = nav.spray;
+            if (nav.photo > 0.0f) {                    /* one at the start, then by distance flown */
+                float cn = in->pos.x - v->cam_n, ce = in->pos.y - v->cam_e;
+                int want = !cam_was_on || cn*cn + ce*ce >= nav.photo*nav.photo;
+                v->cam_on = cam_was_on;
+                if (want && v->cam_t >= 2.0f*FC_CAM_PULSE) {
+                    v->cam = v->cam_on = 1; v->cam_t = 0.0f; v->photos++;
+                    v->cam_n = in->pos.x; v->cam_e = in->pos.y;
+                }
+            }
             float an = nav.aim_n - in->pos.x, ae = nav.aim_e - in->pos.y;
             if (nav.aim && an*an + ae*ae > 1.0f) {     /* (right above it there is no direction) */
                 float err = wrap_pi(atan2f(ae, an) - v->yaw_sp), lim = v->max_yaw_rate * dt;

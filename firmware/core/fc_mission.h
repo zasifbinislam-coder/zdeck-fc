@@ -8,8 +8,10 @@
 
 #define FC_MAX_ROI 8
 
-/* spray, roi: during the leg that ENDS here. roi: 0 none, else keep the nose on m->roi[roi - 1] */
-typedef struct { float n, e, alt, speed; int spray, roi; } fc_wp;
+/* spray, roi, photo: during the leg that ENDS here. roi: 0 none, else keep the nose on
+ * m->roi[roi - 1]. photo: metres between pictures, 0 none; the nose is then kept along the leg, so
+ * that the wide side of the picture is across it, as survey planners assume. */
+typedef struct { float n, e, alt, speed; int spray, roi; float photo; } fc_wp;
 
 typedef enum { FC_END_HOME = 0, FC_END_LAND, FC_END_HOVER } fc_mission_end;
 
@@ -46,6 +48,7 @@ typedef struct {
     float along, len;    /* progress on the current leg */
     int   aim;           /* 1: keep the nose on (aim_n, aim_e) */
     float aim_n, aim_e;
+    float photo;         /* metres between pictures now, 0 none */
 } fc_nav;
 
 void fc_mission_init(fc_mission *m);

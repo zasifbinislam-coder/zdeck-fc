@@ -49,6 +49,7 @@
 #define LINE_RNG_TX     PAL_LINE(GPIOC, 6U)    /* USART6 AF7: radar / rangefinder */
 #define LINE_RNG_RX     PAL_LINE(GPIOC, 7U)
 #define LINE_PUMP       PAL_LINE(GPIOD, 12U)   /* TIM4_CH1 AF2 */
+#define LINE_CAM        PAL_LINE(GPIOD, 13U)   /* camera shutter: 3.3 V, high for 0.1 s per picture */
 #define LINE_RC_RX      PAL_LINE(GPIOD, 0U)    /* UART4 AF8: CRSF receiver TX -> here */
 #define LINE_RC_TX      PAL_LINE(GPIOD, 1U)    /* (telemetry back to the receiver: later) */
 #define LINE_BATT_V     PAL_LINE(GPIOA, 3U)    /* ADC12_INP15 */
@@ -387,6 +388,7 @@ static THD_FUNCTION(fast_thread, arg)
 
             dshot_send(motors, veh.armed);
             pwmEnableChannel(&PWMD4, 0, (pwmcnt_t)(1000.0f + 1000.0f * veh.pump));
+            palWriteLine(LINE_CAM, veh.cam ? PAL_HIGH : PAL_LOW);
 
             if (tick % (LOOP_DIV * 8) == 0) {  /* 50 Hz link */
                 poll_gcs();
@@ -534,6 +536,8 @@ int main(void)
     palSetLineMode(LINE_GNSS_TX, PAL_MODE_ALTERNATE(7)); palSetLineMode(LINE_GNSS_RX, PAL_MODE_ALTERNATE(7));
     palSetLineMode(LINE_RNG_TX, PAL_MODE_ALTERNATE(7));  palSetLineMode(LINE_RNG_RX, PAL_MODE_ALTERNATE(7));
     palSetLineMode(LINE_PUMP, PAL_MODE_ALTERNATE(2));
+    palClearLine(LINE_CAM);
+    palSetLineMode(LINE_CAM, PAL_MODE_OUTPUT_PUSHPULL);
     palSetLineMode(LINE_RC_RX, PAL_MODE_ALTERNATE(8)); palSetLineMode(LINE_RC_TX, PAL_MODE_ALTERNATE(8));
     for (int i = 0; i < 6; i++)
         palSetLineMode(sd_lines[i], PAL_MODE_ALTERNATE(12) | PAL_STM32_OSPEED_HIGHEST |

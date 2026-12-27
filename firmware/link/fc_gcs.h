@@ -24,6 +24,7 @@
  *                   LOITER_UNLIM as the last item: hover there, else RTL;
  *                   DO_SET_ROI (201, 195; 197 or no position = off): nose on that point, and no
  *                   stops between the waypoints (orbits); its height is not used;
+ *                   DO_SET_CAM_TRIGG_DIST (206: p1 m between pictures, 0 = off);
  *                   TAKEOFF/RTL items are accepted and ignored (the vehicle does those itself)
  *         fences:   polygon vertices, inclusion (5001, one) and exclusion (5002, up to 4)
  * Positions in lat/lon need the local origin (home / EKF origin) set first. */
@@ -57,7 +58,7 @@ typedef struct {
     /* upload in progress */
     int      up_active, up_type, up_count, up_next, up_tries;
     float    up_t;
-    float    up_speed; int up_spray, up_roi, up_terrain, up_poly_left, up_poly_kind;
+    float    up_speed; int up_spray, up_roi, up_terrain, up_poly_left, up_poly_kind; float up_photo;
     fc_mission up_mission;
     fc_fence   up_fence;
 
