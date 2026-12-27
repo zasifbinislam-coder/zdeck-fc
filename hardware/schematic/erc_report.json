@@ -1,0 +1,285 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-11-19T05:59:56+0600",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.9",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/a2be3a48-4275-5034-855d-6a9c63c2b3be",
+            "violations": [
+                {
+                    "description": "Symbol 'Micro_SD_Card_Det_Hirose_DM3AT' doesn't match copy in library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol J301 [Micro_SD_Card_Det_Hirose_DM3AT]",
+                            "pos": {
+                                "x": 0.635,
+                                "y": 1.016
+                            },
+                            "uuid": "e700966a-5dcc-525b-a9d7-5a9e78a61dc5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U401 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 0.4064
+                            },
+                            "uuid": "d68d535e-c193-5842-99cb-2598ca35a0f8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U402 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 0.635
+                            },
+                            "uuid": "6e8966c1-203f-5848-aca7-869604ccd780"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U407 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 1.6764
+                            },
+                            "uuid": "7c23afb4-8a09-5bac-8e90-89f925107c35"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U410 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 2.54
+                            },
+                            "uuid": "e7a257cd-d7d7-58b2-af5f-eeea5143515b"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U415 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 3.3528
+                            },
+                            "uuid": "ff2dd8df-538a-5e50-b0bc-c8a3758dc9c3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U403 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 5.6642,
+                                "y": 0.4064
+                            },
+                            "uuid": "ab59497d-0852-5998-95cd-ee313a9e95e9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U404 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 5.6642,
+                                "y": 0.635
+                            },
+                            "uuid": "e6837413-f057-5f81-84d6-1b8bef8ce7a1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U408 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 5.6642,
+                                "y": 1.6764
+                            },
+                            "uuid": "14247a76-8db5-519f-a5ab-5af134fcc5fb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U411 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 5.6642,
+                                "y": 2.54
+                            },
+                            "uuid": "6c11c0eb-5730-5787-8ba7-4e633458a299"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U412 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 5.6642,
+                                "y": 2.7686
+                            },
+                            "uuid": "6cbee4e2-8f37-5788-9255-d7f488108b67"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U405 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 8.7122,
+                                "y": 0.4064
+                            },
+                            "uuid": "c688f9e5-c36f-5142-a738-6260fee9c70f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U406 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 8.7122,
+                                "y": 1.27
+                            },
+                            "uuid": "19af4c98-9766-5122-8f94-5dc298970083"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U409 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 8.7122,
+                                "y": 2.1336
+                            },
+                            "uuid": "2a375480-d4a4-586b-afcd-e8da807054c5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U413 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 8.7122,
+                                "y": 2.9972
+                            },
+                            "uuid": "1fbdc6e1-1eaa-5116-910c-bb0d5726182f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'TPD4E05U06DQA' doesn't match copy in library 'Power_Protection'",
+                    "items": [
+                        {
+                            "description": "Symbol U414 [TPD4E05U06DQA]",
+                            "pos": {
+                                "x": 8.7122,
+                                "y": 3.2258
+                            },
+                            "uuid": "45a05ff3-601c-5c9d-aaa3-f1336df39edd"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                }
+            ]
+        },
+        {
+            "path": "/MCU, clock, reset, boot, SWD/",
+            "uuid_path": "/a2be3a48-4275-5034-855d-6a9c63c2b3be/fcd55795-f918-5b55-8df5-8c1ee81a9a68",
+            "violations": []
+        },
+        {
+            "path": "/Power/",
+            "uuid_path": "/a2be3a48-4275-5034-855d-6a9c63c2b3be/ade3e5b7-77ab-5712-afd0-6a6e9c1d517d",
+            "violations": []
+        },
+        {
+            "path": "/IMU x3, baro x2, FRAM/",
+            "uuid_path": "/a2be3a48-4275-5034-855d-6a9c63c2b3be/7ed538f1-3299-5271-b72a-ba26785d744c",
+            "violations": []
+        },
+        {
+            "path": "/SD, USB, CAN/",
+            "uuid_path": "/a2be3a48-4275-5034-855d-6a9c63c2b3be/2548f9d1-cad3-5d7c-a63a-76474abaa655",
+            "violations": []
+        },
+        {
+            "path": "/Motors and connectors/",
+            "uuid_path": "/a2be3a48-4275-5034-855d-6a9c63c2b3be/574fb3ec-cd85-55d4-a406-5e45e3829a20",
+            "violations": []
+        }
+    ],
+    "source": "fc.kicad_sch"
+}

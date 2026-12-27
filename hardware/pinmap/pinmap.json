@@ -1,0 +1,988 @@
+{
+ "mcu": "STM32H743ZITx",
+ "package": "LQFP144",
+ "functions": {
+  "baro1_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG2",
+    "signal": "GPIO"
+   }
+  },
+  "baro2_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG0",
+    "signal": "GPIO"
+   }
+  },
+  "battA_i": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PB0",
+    "signal": "ADC"
+   }
+  },
+  "battA_v": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PC4",
+    "signal": "ADC"
+   }
+  },
+  "battB_i": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PC0",
+    "signal": "ADC"
+   }
+  },
+  "battB_v": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PF4",
+    "signal": "ADC"
+   }
+  },
+  "buzzer": {
+   "instance": "TIM14",
+   "pin": {
+    "pin": "PF9",
+    "signal": "TIM14_CH1"
+   }
+  },
+  "can1": {
+   "instance": "FDCAN1",
+   "tx": {
+    "pin": "PB9",
+    "signal": "FDCAN1_TX"
+   },
+   "rx": {
+    "pin": "PD0",
+    "signal": "FDCAN1_RX"
+   }
+  },
+  "can2": {
+   "instance": "FDCAN2",
+   "tx": {
+    "pin": "PB13",
+    "signal": "FDCAN2_TX"
+   },
+   "rx": {
+    "pin": "PB12",
+    "signal": "FDCAN2_RX"
+   }
+  },
+  "esc_pwr_en": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PD6",
+    "signal": "GPIO"
+   }
+  },
+  "esc_tel": {
+   "instance": "UART5",
+   "rx": {
+    "pin": "PB5",
+    "signal": "UART5_RX"
+   }
+  },
+  "fixed_PA11": {
+   "instance": "usb.dm",
+   "pin": {
+    "pin": "PA11",
+    "signal": "USB_OTG_FS_DM"
+   }
+  },
+  "fixed_PA12": {
+   "instance": "usb.dp",
+   "pin": {
+    "pin": "PA12",
+    "signal": "USB_OTG_FS_DP"
+   }
+  },
+  "fixed_PA13": {
+   "instance": "swd",
+   "pin": {
+    "pin": "PA13",
+    "signal": "DEBUG_JTMS-SWDIO"
+   }
+  },
+  "fixed_PA14": {
+   "instance": "swd",
+   "pin": {
+    "pin": "PA14",
+    "signal": "DEBUG_JTCK-SWCLK"
+   }
+  },
+  "fixed_PA9": {
+   "instance": "usb.vbus",
+   "pin": {
+    "pin": "PA9",
+    "signal": "USB_OTG_FS_VBUS"
+   }
+  },
+  "fixed_PH0": {
+   "instance": "hse",
+   "pin": {
+    "pin": "PH0",
+    "signal": "RCC_OSC_IN"
+   }
+  },
+  "fixed_PH1": {
+   "instance": "hse",
+   "pin": {
+    "pin": "PH1",
+    "signal": "RCC_OSC_OUT"
+   }
+  },
+  "flow1": {
+   "instance": "TIM12",
+   "pin": {
+    "pin": "PB15",
+    "signal": "TIM12_CH2"
+   }
+  },
+  "flow2": {
+   "instance": "TIM13",
+   "pin": {
+    "pin": "PA6",
+    "signal": "TIM13_CH1"
+   }
+  },
+  "fram_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PD7",
+    "signal": "GPIO"
+   }
+  },
+  "gnss1": {
+   "instance": "UART4",
+   "tx": {
+    "pin": "PD1",
+    "signal": "UART4_TX"
+   },
+   "rx": {
+    "pin": "PB8",
+    "signal": "UART4_RX"
+   }
+  },
+  "gnss2": {
+   "instance": "USART6",
+   "tx": {
+    "pin": "PC6",
+    "signal": "USART6_TX"
+   },
+   "rx": {
+    "pin": "PC7",
+    "signal": "USART6_RX"
+   }
+  },
+  "i2c1": {
+   "instance": "I2C2",
+   "scl": {
+    "pin": "PB10",
+    "signal": "I2C2_SCL"
+   },
+   "sda": {
+    "pin": "PB11",
+    "signal": "I2C2_SDA"
+   }
+  },
+  "i2c2": {
+   "instance": "I2C4",
+   "scl": {
+    "pin": "PF14",
+    "signal": "I2C4_SCL"
+   },
+   "sda": {
+    "pin": "PF15",
+    "signal": "I2C4_SDA"
+   }
+  },
+  "imu1": {
+   "instance": "SPI4",
+   "sck": {
+    "pin": "PE2",
+    "signal": "SPI4_SCK"
+   },
+   "miso": {
+    "pin": "PE13",
+    "signal": "SPI4_MISO"
+   },
+   "mosi": {
+    "pin": "PE14",
+    "signal": "SPI4_MOSI"
+   }
+  },
+  "imu1_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PD5",
+    "signal": "GPIO"
+   }
+  },
+  "imu1_int": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG4",
+    "signal": "GPIO"
+   }
+  },
+  "imu2": {
+   "instance": "SPI5",
+   "sck": {
+    "pin": "PF7",
+    "signal": "SPI5_SCK"
+   },
+   "miso": {
+    "pin": "PF8",
+    "signal": "SPI5_MISO"
+   },
+   "mosi": {
+    "pin": "PF11",
+    "signal": "SPI5_MOSI"
+   }
+  },
+  "imu2_acc_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PF0",
+    "signal": "GPIO"
+   }
+  },
+  "imu2_acc_int": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PF2",
+    "signal": "GPIO"
+   }
+  },
+  "imu2_gyr_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PA8",
+    "signal": "GPIO"
+   }
+  },
+  "imu2_gyr_int": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG7",
+    "signal": "GPIO"
+   }
+  },
+  "imu3": {
+   "instance": "SPI2",
+   "sck": {
+    "pin": "PD3",
+    "signal": "SPI2_SCK"
+   },
+   "miso": {
+    "pin": "PB14",
+    "signal": "SPI2_MISO"
+   },
+   "mosi": {
+    "pin": "PC1",
+    "signal": "SPI2_MOSI"
+   }
+  },
+  "imu3_cs": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PB2",
+    "signal": "GPIO"
+   }
+  },
+  "imu3_int": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG14",
+    "signal": "GPIO"
+   }
+  },
+  "imu_heater": {
+   "instance": "TIM15",
+   "pin": {
+    "pin": "PE5",
+    "signal": "TIM15_CH1"
+   }
+  },
+  "led_b": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PD10",
+    "signal": "GPIO"
+   }
+  },
+  "led_g": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG8",
+    "signal": "GPIO"
+   }
+  },
+  "led_r": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PE3",
+    "signal": "GPIO"
+   }
+  },
+  "lid_sense": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PE12",
+    "signal": "GPIO"
+   }
+  },
+  "motors_a": {
+   "instance": "TIM4",
+   "ch1": {
+    "pin": "PD12",
+    "signal": "TIM4_CH1"
+   },
+   "ch2": {
+    "pin": "PD13",
+    "signal": "TIM4_CH2"
+   },
+   "ch3": {
+    "pin": "PD14",
+    "signal": "TIM4_CH3"
+   },
+   "ch4": {
+    "pin": "PD15",
+    "signal": "TIM4_CH4"
+   }
+  },
+  "motors_b": {
+   "instance": "TIM5",
+   "ch1": {
+    "pin": "PA0",
+    "signal": "TIM5_CH1"
+   },
+   "ch2": {
+    "pin": "PA1",
+    "signal": "TIM5_CH2"
+   },
+   "ch3": {
+    "pin": "PA2",
+    "signal": "TIM5_CH3"
+   },
+   "ch4": {
+    "pin": "PA3",
+    "signal": "TIM5_CH4"
+   }
+  },
+  "obstacle": {
+   "instance": "USART3",
+   "tx": {
+    "pin": "PD8",
+    "signal": "USART3_TX"
+   },
+   "rx": {
+    "pin": "PD9",
+    "signal": "USART3_RX"
+   }
+  },
+  "payload1": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG1",
+    "signal": "GPIO"
+   }
+  },
+  "payload2": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PF13",
+    "signal": "GPIO"
+   }
+  },
+  "payload3": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG6",
+    "signal": "GPIO"
+   }
+  },
+  "payload4": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG3",
+    "signal": "GPIO"
+   }
+  },
+  "pump_pwm": {
+   "instance": "TIM15",
+   "pin": {
+    "pin": "PE6",
+    "signal": "TIM15_CH2"
+   }
+  },
+  "pwr_good_a": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PE15",
+    "signal": "GPIO"
+   }
+  },
+  "pwr_good_b": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG10",
+    "signal": "GPIO"
+   }
+  },
+  "radar": {
+   "instance": "UART7",
+   "tx": {
+    "pin": "PE8",
+    "signal": "UART7_TX"
+   },
+   "rx": {
+    "pin": "PF6",
+    "signal": "UART7_RX"
+   }
+  },
+  "rail_5v": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PF5",
+    "signal": "ADC"
+   }
+  },
+  "rail_servo": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PF10",
+    "signal": "ADC"
+   }
+  },
+  "rc": {
+   "instance": "USART1",
+   "tx": {
+    "pin": "PB6",
+    "signal": "USART1_TX"
+   },
+   "rx": {
+    "pin": "PB7",
+    "signal": "USART1_RX"
+   }
+  },
+  "safety_led": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PF3",
+    "signal": "GPIO"
+   }
+  },
+  "safety_sw": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PE11",
+    "signal": "GPIO"
+   }
+  },
+  "sd": {
+   "instance": "SDMMC1",
+   "ck": {
+    "pin": "PC12",
+    "signal": "SDMMC1_CK"
+   },
+   "cmd": {
+    "pin": "PD2",
+    "signal": "SDMMC1_CMD"
+   },
+   "d0": {
+    "pin": "PC8",
+    "signal": "SDMMC1_D0"
+   },
+   "d1": {
+    "pin": "PC9",
+    "signal": "SDMMC1_D1"
+   },
+   "d2": {
+    "pin": "PC10",
+    "signal": "SDMMC1_D2"
+   },
+   "d3": {
+    "pin": "PC11",
+    "signal": "SDMMC1_D3"
+   }
+  },
+  "sd_detect": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PD11",
+    "signal": "GPIO"
+   }
+  },
+  "sens": {
+   "instance": "SPI1",
+   "sck": {
+    "pin": "PG11",
+    "signal": "SPI1_SCK"
+   },
+   "miso": {
+    "pin": "PG9",
+    "signal": "SPI1_MISO"
+   },
+   "mosi": {
+    "pin": "PA7",
+    "signal": "SPI1_MOSI"
+   }
+  },
+  "spare1": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PE9",
+    "signal": "GPIO"
+   }
+  },
+  "spare2": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG13",
+    "signal": "GPIO"
+   }
+  },
+  "spare3": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PE7",
+    "signal": "GPIO"
+   }
+  },
+  "spare4": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PA10",
+    "signal": "GPIO"
+   }
+  },
+  "tank_cap_sense": {
+   "instance": "GPIO",
+   "pin": {
+    "pin": "PG5",
+    "signal": "GPIO"
+   }
+  },
+  "tank_level": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PB1",
+    "signal": "ADC"
+   }
+  },
+  "tank_pressure": {
+   "instance": "ADC",
+   "pin": {
+    "pin": "PA4",
+    "signal": "ADC"
+   }
+  },
+  "telem": {
+   "instance": "UART8",
+   "tx": {
+    "pin": "PE1",
+    "signal": "UART8_TX"
+   },
+   "rx": {
+    "pin": "PE0",
+    "signal": "UART8_RX"
+   }
+  }
+ },
+ "pins": {
+  "PE2": {
+   "package_pin": 1,
+   "function": "imu1.sck"
+  },
+  "PE3": {
+   "package_pin": 2,
+   "function": "led_r.pin"
+  },
+  "PE5": {
+   "package_pin": 4,
+   "function": "imu_heater.pin"
+  },
+  "PE6": {
+   "package_pin": 5,
+   "function": "pump_pwm.pin"
+  },
+  "PF0": {
+   "package_pin": 10,
+   "function": "imu2_acc_cs.pin"
+  },
+  "PF2": {
+   "package_pin": 12,
+   "function": "imu2_acc_int.pin"
+  },
+  "PF3": {
+   "package_pin": 13,
+   "function": "safety_led.pin"
+  },
+  "PF4": {
+   "package_pin": 14,
+   "function": "battB_v.pin"
+  },
+  "PF5": {
+   "package_pin": 15,
+   "function": "rail_5v.pin"
+  },
+  "PF6": {
+   "package_pin": 18,
+   "function": "radar.rx"
+  },
+  "PF7": {
+   "package_pin": 19,
+   "function": "imu2.sck"
+  },
+  "PF8": {
+   "package_pin": 20,
+   "function": "imu2.miso"
+  },
+  "PF9": {
+   "package_pin": 21,
+   "function": "buzzer.pin"
+  },
+  "PF10": {
+   "package_pin": 22,
+   "function": "rail_servo.pin"
+  },
+  "PH0": {
+   "package_pin": 23,
+   "function": "hse"
+  },
+  "PH1": {
+   "package_pin": 24,
+   "function": "hse"
+  },
+  "PC0": {
+   "package_pin": 26,
+   "function": "battB_i.pin"
+  },
+  "PC1": {
+   "package_pin": 27,
+   "function": "imu3.mosi"
+  },
+  "PA0": {
+   "package_pin": 34,
+   "function": "motors_b.ch1"
+  },
+  "PA1": {
+   "package_pin": 35,
+   "function": "motors_b.ch2"
+  },
+  "PA2": {
+   "package_pin": 36,
+   "function": "motors_b.ch3"
+  },
+  "PA3": {
+   "package_pin": 37,
+   "function": "motors_b.ch4"
+  },
+  "PA4": {
+   "package_pin": 40,
+   "function": "tank_pressure.pin"
+  },
+  "PA6": {
+   "package_pin": 42,
+   "function": "flow2.pin"
+  },
+  "PA7": {
+   "package_pin": 43,
+   "function": "sens.mosi"
+  },
+  "PC4": {
+   "package_pin": 44,
+   "function": "battA_v.pin"
+  },
+  "PB0": {
+   "package_pin": 46,
+   "function": "battA_i.pin"
+  },
+  "PB1": {
+   "package_pin": 47,
+   "function": "tank_level.pin"
+  },
+  "PB2": {
+   "package_pin": 48,
+   "function": "imu3_cs.pin"
+  },
+  "PF11": {
+   "package_pin": 49,
+   "function": "imu2.mosi"
+  },
+  "PF13": {
+   "package_pin": 53,
+   "function": "payload2.pin"
+  },
+  "PF14": {
+   "package_pin": 54,
+   "function": "i2c2.scl"
+  },
+  "PF15": {
+   "package_pin": 55,
+   "function": "i2c2.sda"
+  },
+  "PG0": {
+   "package_pin": 56,
+   "function": "baro2_cs.pin"
+  },
+  "PG1": {
+   "package_pin": 57,
+   "function": "payload1.pin"
+  },
+  "PE7": {
+   "package_pin": 58,
+   "function": "spare3.pin"
+  },
+  "PE8": {
+   "package_pin": 59,
+   "function": "radar.tx"
+  },
+  "PE9": {
+   "package_pin": 60,
+   "function": "spare1.pin"
+  },
+  "PE11": {
+   "package_pin": 64,
+   "function": "safety_sw.pin"
+  },
+  "PE12": {
+   "package_pin": 65,
+   "function": "lid_sense.pin"
+  },
+  "PE13": {
+   "package_pin": 66,
+   "function": "imu1.miso"
+  },
+  "PE14": {
+   "package_pin": 67,
+   "function": "imu1.mosi"
+  },
+  "PE15": {
+   "package_pin": 68,
+   "function": "pwr_good_a.pin"
+  },
+  "PB10": {
+   "package_pin": 69,
+   "function": "i2c1.scl"
+  },
+  "PB11": {
+   "package_pin": 70,
+   "function": "i2c1.sda"
+  },
+  "PB12": {
+   "package_pin": 73,
+   "function": "can2.rx"
+  },
+  "PB13": {
+   "package_pin": 74,
+   "function": "can2.tx"
+  },
+  "PB14": {
+   "package_pin": 75,
+   "function": "imu3.miso"
+  },
+  "PB15": {
+   "package_pin": 76,
+   "function": "flow1.pin"
+  },
+  "PD8": {
+   "package_pin": 77,
+   "function": "obstacle.tx"
+  },
+  "PD9": {
+   "package_pin": 78,
+   "function": "obstacle.rx"
+  },
+  "PD10": {
+   "package_pin": 79,
+   "function": "led_b.pin"
+  },
+  "PD11": {
+   "package_pin": 80,
+   "function": "sd_detect.pin"
+  },
+  "PD12": {
+   "package_pin": 81,
+   "function": "motors_a.ch1"
+  },
+  "PD13": {
+   "package_pin": 82,
+   "function": "motors_a.ch2"
+  },
+  "PD14": {
+   "package_pin": 85,
+   "function": "motors_a.ch3"
+  },
+  "PD15": {
+   "package_pin": 86,
+   "function": "motors_a.ch4"
+  },
+  "PG2": {
+   "package_pin": 87,
+   "function": "baro1_cs.pin"
+  },
+  "PG3": {
+   "package_pin": 88,
+   "function": "payload4.pin"
+  },
+  "PG4": {
+   "package_pin": 89,
+   "function": "imu1_int.pin"
+  },
+  "PG5": {
+   "package_pin": 90,
+   "function": "tank_cap_sense.pin"
+  },
+  "PG6": {
+   "package_pin": 91,
+   "function": "payload3.pin"
+  },
+  "PG7": {
+   "package_pin": 92,
+   "function": "imu2_gyr_int.pin"
+  },
+  "PG8": {
+   "package_pin": 93,
+   "function": "led_g.pin"
+  },
+  "PC6": {
+   "package_pin": 96,
+   "function": "gnss2.tx"
+  },
+  "PC7": {
+   "package_pin": 97,
+   "function": "gnss2.rx"
+  },
+  "PC8": {
+   "package_pin": 98,
+   "function": "sd.d0"
+  },
+  "PC9": {
+   "package_pin": 99,
+   "function": "sd.d1"
+  },
+  "PA8": {
+   "package_pin": 100,
+   "function": "imu2_gyr_cs.pin"
+  },
+  "PA9": {
+   "package_pin": 101,
+   "function": "usb.vbus"
+  },
+  "PA10": {
+   "package_pin": 102,
+   "function": "spare4.pin"
+  },
+  "PA11": {
+   "package_pin": 103,
+   "function": "usb.dm"
+  },
+  "PA12": {
+   "package_pin": 104,
+   "function": "usb.dp"
+  },
+  "PA13": {
+   "package_pin": 105,
+   "function": "swd"
+  },
+  "PA14": {
+   "package_pin": 109,
+   "function": "swd"
+  },
+  "PC10": {
+   "package_pin": 111,
+   "function": "sd.d2"
+  },
+  "PC11": {
+   "package_pin": 112,
+   "function": "sd.d3"
+  },
+  "PC12": {
+   "package_pin": 113,
+   "function": "sd.ck"
+  },
+  "PD0": {
+   "package_pin": 114,
+   "function": "can1.rx"
+  },
+  "PD1": {
+   "package_pin": 115,
+   "function": "gnss1.tx"
+  },
+  "PD2": {
+   "package_pin": 116,
+   "function": "sd.cmd"
+  },
+  "PD3": {
+   "package_pin": 117,
+   "function": "imu3.sck"
+  },
+  "PD5": {
+   "package_pin": 119,
+   "function": "imu1_cs.pin"
+  },
+  "PD6": {
+   "package_pin": 122,
+   "function": "esc_pwr_en.pin"
+  },
+  "PD7": {
+   "package_pin": 123,
+   "function": "fram_cs.pin"
+  },
+  "PG9": {
+   "package_pin": 124,
+   "function": "sens.miso"
+  },
+  "PG10": {
+   "package_pin": 125,
+   "function": "pwr_good_b.pin"
+  },
+  "PG11": {
+   "package_pin": 126,
+   "function": "sens.sck"
+  },
+  "PG13": {
+   "package_pin": 128,
+   "function": "spare2.pin"
+  },
+  "PG14": {
+   "package_pin": 129,
+   "function": "imu3_int.pin"
+  },
+  "PB5": {
+   "package_pin": 135,
+   "function": "esc_tel.rx"
+  },
+  "PB6": {
+   "package_pin": 136,
+   "function": "rc.tx"
+  },
+  "PB7": {
+   "package_pin": 137,
+   "function": "rc.rx"
+  },
+  "PB8": {
+   "package_pin": 139,
+   "function": "gnss1.rx"
+  },
+  "PB9": {
+   "package_pin": 140,
+   "function": "can1.tx"
+  },
+  "PE0": {
+   "package_pin": 141,
+   "function": "telem.rx"
+  },
+  "PE1": {
+   "package_pin": 142,
+   "function": "telem.tx"
+  }
+ }
+}

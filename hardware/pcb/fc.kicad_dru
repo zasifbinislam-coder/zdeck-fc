@@ -1,0 +1,5 @@
+(version 1)
+# GCT USB4105 (USB-C): VBUS/GND pads sit closer than the board's 0.2 mm clearance. The footprint is the manufacturer's land pattern.
+(rule usbc_pads
+  (condition "A.Parent == 'J302' && B.Parent == 'J302'")
+  (constraint clearance (min 0.1)))

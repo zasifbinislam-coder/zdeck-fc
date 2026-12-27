@@ -1,0 +1,25 @@
+# downloaded tools: Arm toolchain, ChibiOS, KiCad, Java (6.7 GB)
+/ext/
+
+# build output
+/firmware/sitl
+/firmware/tests/test_*
+!/firmware/tests/test_*.c
+/firmware/port/*/build/
+/firmware/port/*/.dep/
+
+# logs
+*.log
+sitl.bin
+
+# KiCad per-user files
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
+
+# local copies
+/backup-*/
+
+__pycache__/
+.DS_Store

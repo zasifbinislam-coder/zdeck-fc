@@ -1,0 +1,712 @@
+{
+ "1": {
+  "name": "PE2",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "2": {
+  "name": "PE3",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "3": {
+  "name": "PE4",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "4": {
+  "name": "PE5",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "5": {
+  "name": "PE6",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "6": {
+  "name": "VBAT",
+  "type": "S",
+  "struct": "-"
+ },
+ "7": {
+  "name": "PC13",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "8": {
+  "name": "PC14",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "9": {
+  "name": "PC15",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "10": {
+  "name": "PF0",
+  "type": "I/O",
+  "struct": "FT_f"
+ },
+ "11": {
+  "name": "PF1",
+  "type": "I/O",
+  "struct": "FT_f"
+ },
+ "12": {
+  "name": "PF2",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "13": {
+  "name": "PF3",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "14": {
+  "name": "PF4",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "15": {
+  "name": "PF5",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "16": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "17": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "18": {
+  "name": "PF6",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "19": {
+  "name": "PF7",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "20": {
+  "name": "PF8",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "21": {
+  "name": "PF9",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "22": {
+  "name": "PF10",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "23": {
+  "name": "PH0",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "24": {
+  "name": "PH1",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "25": {
+  "name": "NRST",
+  "type": "I/O",
+  "struct": "RST"
+ },
+ "26": {
+  "name": "PC0",
+  "type": "I/O",
+  "struct": "FT_a"
+ },
+ "27": {
+  "name": "PC1",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "30": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "31": {
+  "name": "VSSA",
+  "type": "S",
+  "struct": "-"
+ },
+ "32": {
+  "name": "VREF+",
+  "type": "S",
+  "struct": "-"
+ },
+ "33": {
+  "name": "VDDA",
+  "type": "S",
+  "struct": "-"
+ },
+ "34": {
+  "name": "PA0",
+  "type": "I/O",
+  "struct": "FT_a"
+ },
+ "35": {
+  "name": "PA1",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "36": {
+  "name": "PA2",
+  "type": "I/O",
+  "struct": "FT_a"
+ },
+ "37": {
+  "name": "PA3",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "38": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "39": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "40": {
+  "name": "PA4",
+  "type": "I/O",
+  "struct": "TT_a"
+ },
+ "41": {
+  "name": "PA5",
+  "type": "I/O",
+  "struct": "TT_"
+ },
+ "42": {
+  "name": "PA6",
+  "type": "I/O",
+  "struct": "FT_a"
+ },
+ "43": {
+  "name": "PA7",
+  "type": "I/O",
+  "struct": "TT_a"
+ },
+ "44": {
+  "name": "PC4",
+  "type": "I/O",
+  "struct": "TT_a"
+ },
+ "45": {
+  "name": "PC5",
+  "type": "I/O",
+  "struct": "TT_a"
+ },
+ "46": {
+  "name": "PB0",
+  "type": "I/O",
+  "struct": "FT_a"
+ },
+ "47": {
+  "name": "PB1",
+  "type": "I/O",
+  "struct": "TT_u"
+ },
+ "48": {
+  "name": "PB2",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "49": {
+  "name": "PF11",
+  "type": "I/O",
+  "struct": "FT_a"
+ },
+ "50": {
+  "name": "PF12",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "51": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "52": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "53": {
+  "name": "PF13",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "54": {
+  "name": "PF14",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "55": {
+  "name": "PF15",
+  "type": "I/O",
+  "struct": "FT_fh"
+ },
+ "56": {
+  "name": "PG0",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "57": {
+  "name": "PG1",
+  "type": "I/O",
+  "struct": "TT_h"
+ },
+ "58": {
+  "name": "PE7",
+  "type": "I/O",
+  "struct": "TT_"
+ },
+ "59": {
+  "name": "PE8",
+  "type": "I/O",
+  "struct": "TT_"
+ },
+ "60": {
+  "name": "PE9",
+  "type": "I/O",
+  "struct": "TT_"
+ },
+ "61": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "62": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "63": {
+  "name": "PE10",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "64": {
+  "name": "PE11",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "65": {
+  "name": "PE12",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "66": {
+  "name": "PE13",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "67": {
+  "name": "PE14",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "68": {
+  "name": "PE15",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "69": {
+  "name": "PB10",
+  "type": "I/O",
+  "struct": "FT_f"
+ },
+ "70": {
+  "name": "PB11",
+  "type": "I/O",
+  "struct": "FT_f"
+ },
+ "71": {
+  "name": "VCAP",
+  "type": "S",
+  "struct": "-"
+ },
+ "72": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "73": {
+  "name": "PB12",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "74": {
+  "name": "PB13",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "75": {
+  "name": "PB14",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "76": {
+  "name": "PB15",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "77": {
+  "name": "PD8",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "78": {
+  "name": "PD9",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "79": {
+  "name": "PD10",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "80": {
+  "name": "PD11",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "81": {
+  "name": "PD12",
+  "type": "I/O",
+  "struct": "FT_fh"
+ },
+ "82": {
+  "name": "PD13",
+  "type": "I/O",
+  "struct": "FT_fh"
+ },
+ "83": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "84": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "85": {
+  "name": "PD14",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "86": {
+  "name": "PD15",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "87": {
+  "name": "PG2",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "88": {
+  "name": "PG3",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "89": {
+  "name": "PG4",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "90": {
+  "name": "PG5",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "91": {
+  "name": "PG6",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "92": {
+  "name": "PG7",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "93": {
+  "name": "PG8",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "94": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "95": {
+  "name": "VDD33USB",
+  "type": "S",
+  "struct": "-"
+ },
+ "96": {
+  "name": "PC6",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "97": {
+  "name": "PC7",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "98": {
+  "name": "PC8",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "99": {
+  "name": "PC9",
+  "type": "I/O",
+  "struct": "FT_fh"
+ },
+ "100": {
+  "name": "PA8",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "101": {
+  "name": "PA9",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "102": {
+  "name": "PA10",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "103": {
+  "name": "PA11",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "104": {
+  "name": "PA12",
+  "type": "I/O",
+  "struct": "FT_u"
+ },
+ "105": {
+  "name": "PA13",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "106": {
+  "name": "VCAP",
+  "type": "S",
+  "struct": "-"
+ },
+ "107": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "108": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "109": {
+  "name": "PA14",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "110": {
+  "name": "PA15",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "111": {
+  "name": "PC10",
+  "type": "I/O",
+  "struct": "FT_"
+ },
+ "112": {
+  "name": "PC11",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "113": {
+  "name": "PC12",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "114": {
+  "name": "PD0",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "115": {
+  "name": "PD1",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "116": {
+  "name": "PD2",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "117": {
+  "name": "PD3",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "118": {
+  "name": "PD4",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "119": {
+  "name": "PD5",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "120": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "121": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "122": {
+  "name": "PD6",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "123": {
+  "name": "PD7",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "124": {
+  "name": "PG9",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "125": {
+  "name": "PG10",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "126": {
+  "name": "PG11",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "127": {
+  "name": "PG12",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "128": {
+  "name": "PG13",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "129": {
+  "name": "PG14",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "130": {
+  "name": "VSS",
+  "type": "S",
+  "struct": "-"
+ },
+ "131": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ },
+ "132": {
+  "name": "PG15",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "133": {
+  "name": "PB3",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "134": {
+  "name": "PB4",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "135": {
+  "name": "PB5",
+  "type": "I/O",
+  "struct": "FT"
+ },
+ "136": {
+  "name": "PB6",
+  "type": "I/O",
+  "struct": "FT_f"
+ },
+ "137": {
+  "name": "PB7",
+  "type": "I/O",
+  "struct": "FT_fa"
+ },
+ "138": {
+  "name": "BOOT0",
+  "type": "I",
+  "struct": "B"
+ },
+ "139": {
+  "name": "PB8",
+  "type": "I/O",
+  "struct": "FT_fh"
+ },
+ "140": {
+  "name": "PB9",
+  "type": "I/O",
+  "struct": "FT_fh"
+ },
+ "141": {
+  "name": "PE0",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "142": {
+  "name": "PE1",
+  "type": "I/O",
+  "struct": "FT_h"
+ },
+ "143": {
+  "name": "PDR_ON",
+  "type": "I",
+  "struct": "FT"
+ },
+ "144": {
+  "name": "VDD",
+  "type": "S",
+  "struct": "-"
+ }
+}
