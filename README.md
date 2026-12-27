@@ -34,7 +34,7 @@ firmware, a flight simulator to test it in, and the design of the board it will 
 
 ## Try it in the simulator
 
-Running it needs a [paid license](#license). You also need a C compiler and `make`. No drone or board is needed.
+You need a C compiler and `make`. No drone or board is needed.
 
 ```sh
 git clone https://github.com/zasifbinislam-coder/zdeck-fc.git
@@ -63,13 +63,13 @@ repository. See [docs/RTOS_PORT.md](docs/RTOS_PORT.md).
 
 ## License
 
-Copyright 2026 Zasif Bin Islam. All rights reserved.
+Copyright 2026 Zasif Bin Islam. Free to use, change and share under the
+[GNU General Public License v3](LICENSE) or later. If you pass on this work or something built from
+it, you must pass on the source code under the same license. It comes with no warranty.
 
-You can read this repository for free. **Any other use needs a paid license**, whether or not it is
-commercial: running it, copying it, changing it, or building hardware or products from it. To get
-one, [open an issue](https://github.com/zasifbinislam-coder/zdeck-fc/issues). The full terms are in
-[LICENSE](LICENSE).
+Future versions may be released under different terms. For that reason, please open an issue before
+sending code, so we can agree on the rights first.
 
 The files listed in [NOTICE](NOTICE) belong to others and keep their own licenses. Building for the
-STM32 board also links in the ChibiOS kernel, which is not in this repository and is under the GPL
-version 3.
+STM32 board also links in the ChibiOS kernel, which is not in this repository and is also under the
+GPL version 3.
