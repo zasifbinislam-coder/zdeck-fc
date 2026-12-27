@@ -262,6 +262,7 @@ static void set_mode_req(fc_gcs *g, fc_vehicle *v, int mode, uint16_t cmd)
 {
     if (mode < 0 || mode > FC_MODE_AUTO) { if (cmd) send_ack(g, cmd, MAV_RESULT_DENIED); return; }
     v->gcs_mode = mode;
+    v->gcs_hold = mode == FC_MODE_LOITER;                 /* Loiter asked for again: stop here */
     g->pend_cmd = cmd; g->pend_mode = mode; g->pend_wait = PEND_MODE; g->pend_age = 0;
 }
 
@@ -284,7 +285,6 @@ static void command(fc_gcs *g, fc_vehicle *v, const fc_inputs *in, const mav_com
             send_ack(g, c->command, MAV_RESULT_DENIED);
             return;
         }
-        v->gcs_hold = !go;
         set_mode_req(g, v, go ? FC_MODE_AUTO : FC_MODE_LOITER, c->command);
         return;
     }
@@ -329,6 +329,36 @@ static void command(fc_gcs *g, fc_vehicle *v, const fc_inputs *in, const mav_com
     }
 }
 
+/* "Fly here": checked against the fence now, then flown in Loiter */
+static void command_int(fc_gcs *g, fc_vehicle *v, const fc_inputs *in, const mav_command_int *c)
+{
+    if (c->command != MAV_CMD_DO_REPOSITION ||
+        (c->frame != MAV_FRAME_GLOBAL_RELATIVE_ALT && c->frame != MAV_FRAME_GLOBAL_RELATIVE_ALT_INT)) {
+        send_ack(g, c->command, MAV_RESULT_UNSUPPORTED);
+        return;
+    }
+    const char *no = 0;
+    float n = 0, e = 0, d = 0;
+    if (!v->armed || v->landed || !g->origin_ok || !v->home_valid || !in->gnss_ok) no = "not flying with a position";
+    else if (v->mode != FC_MODE_LOITER && !((unsigned)c->p[1] & 1u)) no = "not in Loiter";   /* may not change mode */
+    else if (!(c->z >= 1.0f && c->z < 100.0f)) no = "height";
+    else {
+        fc_geo_to_ned(&g->origin, c->x * 1e-7, c->y * 1e-7, g->origin.h0, &n, &e, &d);
+        if (!(hypotf(n - in->pos.x, e - in->pos.y) <= FC_GCS_GOTO_MAX)) no = "too far";
+        else if (!fc_fence_line_ok(&v->fence, v->home, in->pos.x, in->pos.y, n, e)) no = "fence in the way";
+        else if ((v->fence.enable & FC_FENCE_ALT) && c->z > v->fence.max_alt - v->fence.margin) no = "above the ceiling";
+    }
+    if (no) {
+        send_ack(g, c->command, MAV_RESULT_DENIED);
+        fc_gcs_text(g, MAV_SEVERITY_WARNING, "Fly here refused: %s", no);
+        return;
+    }
+    set_mode_req(g, v, FC_MODE_LOITER, c->command);
+    v->gcs_hold = 0;                                      /* a new target on the way: no stop in between */
+    v->gcs_goto = 1;
+    v->gcs_goto_n = n; v->gcs_goto_e = e; v->gcs_goto_alt = c->z - v->home.z;
+}
+
 /* ---------------------------------------------------------------- receive */
 
 static void handle(fc_gcs *g, fc_vehicle *v, const fc_inputs *in)
@@ -343,7 +373,7 @@ static void handle(fc_gcs *g, fc_vehicle *v, const fc_inputs *in)
     /* everything else must be addressed to us (or broadcast) */
     uint8_t tsys = 0;
     switch (r->msgid) {
-    case MAV_ID_COMMAND_LONG: tsys = p[30]; break;
+    case MAV_ID_COMMAND_LONG: case MAV_ID_COMMAND_INT: tsys = p[30]; break;
     case MAV_ID_SET_MODE: tsys = p[4]; break;
     case MAV_ID_PARAM_REQUEST_READ: tsys = p[2]; break;
     case MAV_ID_PARAM_REQUEST_LIST: tsys = p[0]; break;
@@ -357,6 +387,7 @@ static void handle(fc_gcs *g, fc_vehicle *v, const fc_inputs *in)
     g->gcs_sys = r->sysid; g->gcs_comp = r->compid;
 
     switch (r->msgid) {
+    case MAV_ID_COMMAND_INT: { mav_command_int c; mav_dec_command_int(p, &c); command_int(g, v, in, &c); break; }
     case MAV_ID_COMMAND_LONG: { mav_command_long c; mav_dec_command_long(p, &c); command(g, v, in, &c); break; }
     case MAV_ID_SET_MODE: { mav_set_mode m; mav_dec_set_mode(p, &m); set_mode_req(g, v, (int)m.custom_mode, 0); break; }
     case MAV_ID_PARAM_REQUEST_LIST: g->param_next = 0; break;

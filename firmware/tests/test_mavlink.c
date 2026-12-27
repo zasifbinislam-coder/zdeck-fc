@@ -65,6 +65,10 @@ int main(void)
     CHECK(parse_all(&r, g_in_cmd_arm, sizeof g_in_cmd_arm) == 1 && r.msgid == MAV_ID_COMMAND_LONG);
     mav_command_long cl; mav_dec_command_long(r.payload, &cl);
     CHECK(r.sysid == 255 && r.compid == 190 && cl.command == 400 && cl.p[0] == 1.0f && cl.tsys == 1);
+    CHECK(parse_all(&r, g_in_cmd_int, sizeof g_in_cmd_int) == 1 && r.msgid == MAV_ID_COMMAND_INT);
+    mav_command_int ci; mav_dec_command_int(r.payload, &ci);
+    CHECK(ci.command == 192 && ci.tsys == 1 && ci.tcomp == 1 && ci.frame == 6 && ci.p[1] == 1.0f && isnan(ci.p[3]));
+    CHECK(ci.x == 237001000 && ci.y == 904002000 && ci.z == 12.5f);
     CHECK(parse_all(&r, g_in_param_set, sizeof g_in_param_set) == 1 && r.msgid == MAV_ID_PARAM_SET);
     mav_param_set ps; mav_dec_param_set(r.payload, &ps);
     CHECK(!strcmp(ps.id, "FENCE_ALT_MAX") && ps.value == 25.0f && ps.type == 9);

@@ -27,6 +27,7 @@ static const struct { uint32_t id; uint8_t extra, len; } msgs[] = {
     {MAV_ID_MISSION_COUNT, 221, 5},       {MAV_ID_MISSION_CLEAR_ALL, 232, 3},
     {MAV_ID_MISSION_ACK, 153, 4},         {MAV_ID_MISSION_REQUEST_INT, 196, 5},
     {MAV_ID_MISSION_ITEM_INT, 38, 38},    {MAV_ID_VFR_HUD, 20, 20},
+    {MAV_ID_COMMAND_INT, 158, 35},
     {MAV_ID_COMMAND_LONG, 152, 33},       {MAV_ID_COMMAND_ACK, 143, 10},
     {MAV_ID_DISTANCE_SENSOR, 85, 39},     {MAV_ID_HOME_POSITION, 104, 60},
     {MAV_ID_EXTENDED_SYS_STATE, 130, 2},  {MAV_ID_STATUSTEXT, 83, 54},
@@ -270,6 +271,13 @@ void mav_dec_command_long(const uint8_t *p, mav_command_long *m)
 {
     for (int i = 0; i < 7; i++) m->p[i] = getf(p, 4*i);
     m->command = get16(p, 28); m->tsys = p[30]; m->tcomp = p[31]; m->confirmation = p[32];
+}
+
+void mav_dec_command_int(const uint8_t *p, mav_command_int *m)
+{
+    for (int i = 0; i < 4; i++) m->p[i] = getf(p, 4*i);
+    m->x = (int32_t)get32(p, 16); m->y = (int32_t)get32(p, 20); m->z = getf(p, 24);
+    m->command = get16(p, 28); m->tsys = p[30]; m->tcomp = p[31]; m->frame = p[32];
 }
 
 void mav_dec_set_mode(const uint8_t *p, mav_set_mode *m)

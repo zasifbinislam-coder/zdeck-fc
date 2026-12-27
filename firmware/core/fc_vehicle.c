@@ -133,7 +133,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
 
         /* the ground station may arm too, but the RC link must be there (pilot can take over) */
         int gcs = v->gcs_arm == 1; v->gcs_arm = 0;
-        v->gcs_mode = -1; v->gcs_hold = 0; v->gcs_takeoff = 0.0f;      /* only meaningful in the air: never kept */
+        v->gcs_mode = -1; v->gcs_hold = 0; v->gcs_goto = 0; v->gcs_takeoff = 0.0f;      /* only meaningful in the air: never kept */
         if (in->rc_ok) {
             int flick = in->arm && !v->arm_prev;      /* needs a fresh flick of the switch */
             if ((flick || gcs) && !f) {
@@ -253,6 +253,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     if (v->mode != v->mode_prev) {
         v->alt_sp = alt; v->pos_sp = in->pos;
         v->rtl_phase = 0; v->land_t = 0;
+        v->goto_active = 0;
         v->takeoff_active = 0;       /* or a later Loiter would go on climbing to the take-off height */
         v->rtl_target_alt = alt > -v->home.z + v->rtl_alt ? alt : -v->home.z + v->rtl_alt;
         if ((v->fence.enable & FC_FENCE_ALT) && v->rtl_target_alt > -v->home.z + v->fence.max_alt - 1.0f)
@@ -282,7 +283,14 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     }
     if (v->gcs_hold) {                              /* pause: also stops a take-off already in Loiter */
         v->gcs_hold = 0;
-        if (v->mode == FC_MODE_LOITER) { v->takeoff_active = 0; v->alt_sp = alt; v->pos_sp = in->pos; }
+        if (v->mode == FC_MODE_LOITER) { v->takeoff_active = v->goto_active = 0; v->alt_sp = alt; v->pos_sp = in->pos; }
+    }
+    if (v->gcs_goto) {
+        v->gcs_goto = 0;
+        if (v->mode == FC_MODE_LOITER && !v->landed) {
+            v->takeoff_active = 0; v->goto_active = 1;
+            v->goto_n = v->gcs_goto_n; v->goto_e = v->gcs_goto_e; v->goto_alt = v->gcs_goto_alt;
+        }
     }
 
     /* ---- sticks (ignored when RC is missing) ---- */
@@ -337,13 +345,22 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
         fc_vec3 sp0 = v->pos_sp;
         v->pos_sp.x += (cy*fwd - sn*right) * dt;
         v->pos_sp.y += (sn*fwd + cy*right) * dt;
-        if (v->fence.enable) fence_limit(v, sp0);
+        climb_sp = stick_climb(v, st); alt_carrot = 1;
+        if (v->goto_active && (fabsf(sr) > 0.1f || fabsf(sp) > 0.1f || climb_sp != 0.0f)) {
+            v->goto_active = 0;                        /* the pilot takes over from here */
+            v->pos_sp = sp0 = in->pos; v->alt_sp = alt;
+        }
+        if (v->goto_active) {                          /* the target moves there in a straight line */
+            float gn = v->goto_n - sp0.x, ge = v->goto_e - sp0.y, gd = sqrtf(gn*gn + ge*ge);
+            float step = v->loiter_speed * dt, k = gd > step ? step / gd : 1.0f;
+            v->pos_sp.x = sp0.x + k*gn; v->pos_sp.y = sp0.y + k*ge;
+            if (gd <= step && fabsf(alt - v->goto_alt) < 0.2f) { v->goto_active = 0; v->alt_sp = v->goto_alt; }
+        } else if (v->fence.enable) fence_limit(v, sp0);
         /* do not let the target run away from the aircraft */
         float dx = v->pos_sp.x - in->pos.x, dy = v->pos_sp.y - in->pos.y;
         float d = sqrtf(dx*dx + dy*dy), dmax = v->pos.max_speed / v->pos.kp_pos;
         if (d > dmax) { v->pos_sp.x = in->pos.x + dx*dmax/d; v->pos_sp.y = in->pos.y + dy*dmax/d; }
         use_pos = 1;
-        climb_sp = stick_climb(v, st); alt_carrot = 1;
         break;
     }
 
@@ -430,6 +447,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
                 else
                     v->alt_sp = fminf(v->takeoff_alt, alt + 3.0f);
             }
+            if (v->goto_active) v->alt_sp = clampf(v->goto_alt, alt - 2.0f, alt + 3.0f);
             if ((v->fence.enable & FC_FENCE_ALT) && climb_sp > 0.0f) {
                 float top = -v->home.z + v->fence.max_alt - v->fence.margin;
                 if (v->alt_sp > top) v->alt_sp = fmaxf(top, fminf(v->alt_sp, alt));

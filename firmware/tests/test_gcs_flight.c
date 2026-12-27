@@ -1,5 +1,5 @@
 /* Missions flown from the ground station, every order sent as a MAVLink message:
- * pause and resume, and where a mission ends (home, or a Land item). */
+ * pause and resume, fly here, and where a mission ends (home, or a Land item). */
 #include "harness.h"
 #include "../link/fc_gcs.h"
 #include <stdlib.h>
@@ -49,6 +49,8 @@ static void tell(uint32_t id, const uint8_t *pl, int len)
 static int command(int cmd, float p1, float p7)
 {
     uint8_t pl[33]; memset(pl, 0, sizeof pl);
+    float loiter = FC_MODE_LOITER;
+    if (cmd == MAV_CMD_DO_SET_MODE) memcpy(pl + 4, &loiter, 4);          /* the only mode asked for here */
     memcpy(pl, &p1, 4); memcpy(pl + 24, &p7, 4);
     pl[28] = (uint8_t)cmd; pl[29] = (uint8_t)(cmd >> 8); pl[30] = 1; pl[31] = 1;
     cmd_ack = -1;
@@ -222,8 +224,117 @@ static void land_end(void)
     CHECK(until_disarmed(120) && home_dist(&w) < 1.0f);
 }
 
+/* COMMAND_INT DO_REPOSITION, as "Fly here" sends it */
+static int go_to_f(float n, float e, float alt, int frame)
+{
+    uint8_t pl[35]; memset(pl, 0, sizeof pl);
+    float p[4] = {-1, 1, 0, NAN};
+    double lat, lon, h;
+    fc_geo_from_ned(&g.origin, n, e, 0, &lat, &lon, &h);
+    int32_t x = (int32_t)lround(lat * 1e7), y = (int32_t)lround(lon * 1e7);
+    memcpy(pl, p, 16); memcpy(pl + 16, &x, 4); memcpy(pl + 20, &y, 4); memcpy(pl + 24, &alt, 4);
+    pl[28] = 192; pl[30] = 1; pl[31] = 1; pl[32] = (uint8_t)frame;
+    cmd_ack = -1;
+    tell(75, pl, sizeof pl);
+    fly(0.05f);
+    return cmd_ack;
+}
+static int go_to(float n, float e, float alt) { return go_to_f(n, e, alt, 6); }
+
+static void fly_here(void)
+{
+    start();
+    CHECK(go_to(10, 10, 8) == MAV_RESULT_DENIED && !w.v.armed);               /* on the ground */
+    launch(8); fly(3.0f);
+
+    /* there, at the new height, and stays */
+    CHECK(go_to(30, 20, 12) == MAV_RESULT_ACCEPTED && w.v.mode == FC_MODE_LOITER);
+    float vmax = 0, off = 0;
+    for (int k = 0; k < 200; k++) {
+        fly(0.1f); vmax = fmaxf(vmax, speed());
+        off = fmaxf(off, fabsf(-w.s.pos.x*20 + w.s.pos.y*30) / hypotf(30, 20));   /* from the straight line */
+    }
+    float d1 = dist(30, 20), h1 = -w.s.pos.z;
+    CHECK(d1 < 0.5f && fabsf(h1 - 12) < 0.5f && speed() < 0.3f);
+    CHECK(vmax < 1.2f * w.v.pos.max_speed && off < 1.5f);
+    CHECK(go_to(30, 20, 6) == MAV_RESULT_ACCEPTED); fly(15.0f);               /* height only, down */
+    CHECK(fabsf(-w.s.pos.z - 6) < 0.5f && w.v.armed && !w.v.landed);
+
+    /* a new target on the way replaces the old one (follow me) */
+    CHECK(go_to(-20, 20, 6) == MAV_RESULT_ACCEPTED); fly(3.0f);
+    CHECK(go_to(10, 0, 6) == MAV_RESULT_ACCEPTED); fly(20.0f);
+    CHECK(dist(10, 0) < 0.5f);
+
+    /* Pause, and choosing Loiter again, stop it on the way */
+    for (int k = 0; k < 2; k++) {
+        CHECK(go_to(k ? 10 : 50, 0, 6) == MAV_RESULT_ACCEPTED); fly(4.0f);
+        fc_vec3 at = w.s.pos;
+        CHECK(speed() > 1.0f);
+        CHECK(command(k ? MAV_CMD_DO_SET_MODE : MAV_CMD_DO_PAUSE_CONTINUE, k ? 1 : 0, 0) == MAV_RESULT_ACCEPTED);
+        fly(8.0f);
+        CHECK(dist(at.x, at.y) < 3.0f && speed() < 0.3f);
+    }
+
+    /* the pilot's stick takes over, for good */
+    CHECK(go_to(80, 0, 6) == MAV_RESULT_ACCEPTED); fly(3.0f);
+    fc_vec3 at = w.s.pos;                             /* half stick to the right for 1 s = 2.5 m east of here */
+    w.in.roll = 0.5f; fly(1.0f); w.in.roll = 0; fly(10.0f);
+    float d2 = dist(at.x, at.y + 2.5f);
+    CHECK(d2 < 0.7f && speed() < 0.3f);
+    printf("fly here  : %.2f m from the point, height %.1f of 12 m, max %.1f m/s, %.1f m off the line; pause stops it; after the stick %.2f m from where the pilot put it\n", d1, h1, vmax, off, d2);
+}
+
+static void fly_here_refused(void)
+{
+    start(); launch(8); fly(3.0f);
+    fc_vec3 at = w.s.pos;
+    CHECK(go_to(5000, 0, 8) == MAV_RESULT_DENIED);                            /* too far: a wrong tap */
+    CHECK(go_to(10, 0, 0) == MAV_RESULT_DENIED);                              /* into the ground */
+    CHECK(go_to(10, 0, 150) == MAV_RESULT_DENIED);
+    CHECK(go_to_f(10, 0, 30, 5) == MAV_RESULT_UNSUPPORTED);                   /* above sea level */
+    CHECK(go_to_f(10, 0, 8, 11) == MAV_RESULT_UNSUPPORTED);                   /* above terrain */
+    /* fence: outside, through a no-fly area, over the ceiling */
+    w.v.fence.enable = FC_FENCE_ALT | FC_FENCE_POLY | FC_FENCE_RADIUS;
+    w.v.fence.radius = 60; w.v.fence.max_alt = 25;
+    fc_poly *x = &w.v.fence.excl[0]; x->n = 0; w.v.fence.n_excl = 1;
+    fc_poly_add(x, 10, -4); fc_poly_add(x, 16, -4); fc_poly_add(x, 16, 4); fc_poly_add(x, 10, 4);
+    CHECK(go_to(70, 0, 8) == MAV_RESULT_DENIED);
+    CHECK(go_to(30, 0, 8) == MAV_RESULT_DENIED);
+    CHECK(go_to(0, 20, 30) == MAV_RESULT_DENIED);
+    fly(5.0f);
+    CHECK(dist(at.x, at.y) < 0.5f && w.v.mode == FC_MODE_LOITER);
+    CHECK(go_to(0, 20, 8) == MAV_RESULT_ACCEPTED); fly(12.0f);
+    CHECK(dist(0, 20) < 0.5f && !w.v.failsafe);
+
+    /* lost RC still goes home; the critical landing cannot be left */
+    CHECK(go_to(0, 45, 8) == MAV_RESULT_ACCEPTED); fly(1.0f);
+    w.in.rc_ok = 0; fly(1.0f);
+    CHECK(w.v.mode == FC_MODE_RTL);
+    w.in.rc_ok = 1; w.in.batt_v = w.v.batt_crit_v - 0.5f; fly(1.5f);
+    CHECK(w.v.mode == FC_MODE_LAND);
+    CHECK(go_to(0, 20, 8) == MAV_RESULT_DENIED && w.v.mode == FC_MODE_LAND);
+}
+
+/* tapping the map during a mission interrupts it; Resume goes back and finishes it */
+static void fly_here_in_mission(void)
+{
+    start();
+    mav_mission_item m[] = { item(MAV_CMD_NAV_WAYPOINT, 40, 0, 8), item(MAV_CMD_NAV_WAYPOINT, 40, 10, 8) };
+    CHECK(upload(m, 2) == MAV_MISSION_ACCEPTED);
+    launch(8);
+    CHECK(command(MAV_CMD_MISSION_START, 0, 0) == MAV_RESULT_ACCEPTED);
+    for (int n = 0; n < 300 && w.s.pos.x < 15; n++) fly(0.1f);
+    CHECK(go_to(15, -15, 8) == MAV_RESULT_ACCEPTED && w.v.mode == FC_MODE_LOITER); fly(12.0f);
+    CHECK(dist(15, -15) < 0.5f);
+    CHECK(command(MAV_CMD_DO_PAUSE_CONTINUE, 1, 0) == MAV_RESULT_ACCEPTED && w.v.mode == FC_MODE_AUTO);
+    CHECK(until_disarmed(120) && w.v.mission.done && home_dist(&w) < 1.0f);
+}
+
 int main(void)
 {
+    fly_here();
+    fly_here_refused();
+    fly_here_in_mission();
     pause_resume();
     pause_in_climb();
     pause_refused_in_failsafe();

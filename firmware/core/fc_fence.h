@@ -36,6 +36,8 @@ void     fc_fence_init(fc_fence *f);
 float    fc_fence_room(const fc_fence *f, fc_vec3 home, float n, float e);
 /* Which limits pos is beyond right now (FC_FENCE_* bits, 0 = inside). Altitude is up. */
 unsigned fc_fence_breach(const fc_fence *f, fc_vec3 home, float n, float e, float alt);
+/* The straight line from (n0, e0) to (n1, e1) stays inside, and its end is `margin` inside. */
+int      fc_fence_line_ok(const fc_fence *f, fc_vec3 home, float n0, float e0, float n1, float e1);
 /* Every leg of the mission, starting at (n, e) [and via the break point if resuming], stays
  * inside, and no waypoint is above the ceiling. */
 int      fc_fence_mission_ok(const fc_fence *f, fc_vec3 home, const fc_mission *m, float n, float e);

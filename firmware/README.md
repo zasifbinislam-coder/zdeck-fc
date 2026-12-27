@@ -90,7 +90,7 @@ python3 ../tools/gcs_check.py 14550                      # scripted ground stati
 | `test_bidir` | Bidirectional DShot reply from captured edge times: jitter, timer wrap, lost edges rejected |
 | `test_mavlink` | 12 message types byte-for-byte against pymavlink frames (`tests/data/`), GCS frames v1/v2, corrupted and junk input |
 | `test_gcs_mission` | Mission upload through the ground-station link: frames 3/6 (relative) and 10/11 (terrain) taken alike, mixed or above-sea-level refused |
-| `test_gcs_flight` | Whole flights by MAVLink commands: pause mid-leg and mid-climb, resume, pause refused during a critical landing, mission ending in Land |
+| `test_gcs_flight` | Whole flights by MAVLink commands: pause mid-leg and mid-climb, resume, pause refused during a critical landing, fly here (new target on the way, pilot takes over, refused outside the fence or too far), mission ending in Land |
 | `test_log` | A terrain-following mission logged and parsed back; EKF replayed from the log matches to the bit; ring overflow drops whole records only |
 | `../tools/gcs_check.py` | (with the SITL) full ground-station session in pymavlink: params, fence, mission round trips, onboard planning, arm, take off, Auto to the end, RTL, landing |
 

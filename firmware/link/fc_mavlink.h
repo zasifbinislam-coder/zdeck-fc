@@ -34,6 +34,7 @@
 #define MAV_ID_MISSION_REQUEST_INT  51
 #define MAV_ID_MISSION_ITEM_INT     73
 #define MAV_ID_VFR_HUD              74
+#define MAV_ID_COMMAND_INT          75
 #define MAV_ID_COMMAND_LONG         76
 #define MAV_ID_COMMAND_ACK          77
 #define MAV_ID_DISTANCE_SENSOR      132
@@ -48,6 +49,7 @@
 #define MAV_CMD_NAV_TAKEOFF           22
 #define MAV_CMD_DO_SET_MODE           176
 #define MAV_CMD_DO_CHANGE_SPEED       178
+#define MAV_CMD_DO_REPOSITION         192
 #define MAV_CMD_DO_PAUSE_CONTINUE     193
 #define MAV_CMD_DO_FENCE_ENABLE       207
 #define MAV_CMD_DO_SPRAYER            216    /* ardupilotmega dialect */
@@ -159,12 +161,14 @@ int mav_enc_ext_state(const mav_ext_state *m, uint8_t *p);
 
 /* ---- messages: in (decode from a zero-extended payload) ---- */
 typedef struct { float p[7]; uint16_t command; uint8_t tsys, tcomp, confirmation; } mav_command_long;
+typedef struct { float p[4]; int32_t x, y; float z; uint16_t command; uint8_t tsys, tcomp, frame; } mav_command_int;
 typedef struct { uint32_t custom_mode; uint8_t tsys, base_mode; } mav_set_mode;
 typedef struct { int16_t index; uint8_t tsys, tcomp; char id[17]; } mav_param_request_read;
 typedef struct { float value; uint8_t tsys, tcomp; char id[17]; uint8_t type; } mav_param_set;
 
 void mav_dec_heartbeat(const uint8_t *p, mav_heartbeat *m);
 void mav_dec_command_long(const uint8_t *p, mav_command_long *m);
+void mav_dec_command_int(const uint8_t *p, mav_command_int *m);
 void mav_dec_set_mode(const uint8_t *p, mav_set_mode *m);
 void mav_dec_param_request_read(const uint8_t *p, mav_param_request_read *m);
 void mav_dec_param_set(const uint8_t *p, mav_param_set *m);

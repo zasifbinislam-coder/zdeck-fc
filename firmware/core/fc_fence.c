@@ -59,6 +59,12 @@ static int leg_ok(const fc_fence *f, fc_vec3 home, fc_pt a, fc_pt b)
     return 1;
 }
 
+int fc_fence_line_ok(const fc_fence *f, fc_vec3 home, float n0, float e0, float n1, float e1)
+{
+    fc_pt a = {n0, e0}, b = {n1, e1};
+    return !f->enable || (leg_ok(f, home, a, b) && fc_fence_room(f, home, n1, e1) >= f->margin);
+}
+
 int fc_fence_mission_ok(const fc_fence *f, fc_vec3 home, const fc_mission *m, float n, float e)
 {
     if (!f->enable) return 1;

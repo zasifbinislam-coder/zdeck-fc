@@ -89,6 +89,8 @@ typedef struct {
     int      gcs_arm;                    /* 1 arm, -1 disarm (landed only), -2 force disarm */
     int      gcs_mode;                   /* -1 none, else an fc_mode */
     int      gcs_hold;                   /* 1: stop and hold here, if (now) in Loiter */
+    int      gcs_goto;                   /* 1: fly to gcs_goto_* in Loiter (the link has checked it) */
+    float    gcs_goto_n, gcs_goto_e, gcs_goto_alt;   /* local NED north/east, altitude up */
     float    gcs_takeoff;                /* > 0: take off to this height (Loiter/AltHold, on the ground) */
 
     /* outputs besides the motors */
@@ -100,6 +102,8 @@ typedef struct {
     int      gcs_armed;                  /* armed by the ground station, not the switch */
     int      takeoff_active;
     float    takeoff_alt;
+    int      goto_active;                /* Loiter is flying to goto_*; a stick movement ends it */
+    float    goto_n, goto_e, goto_alt;
     fc_mode  mode;
     unsigned failsafe, prearm_fail, mode_refused;
     fc_vec3  home;
