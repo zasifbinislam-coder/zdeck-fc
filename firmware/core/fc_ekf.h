@@ -28,6 +28,7 @@ typedef struct {
     float   t_since_gnss;   /* s since a GNSS fix was last fused */
     float   t_since_baro;   /* s since a baro sample was last fused */
     unsigned resets_baro;
+    int     yaw_aligned;    /* a first heading has been taken */
     float   vib_t;          /* s left in vibration mode (accelerometer distrusted) */
     float   vib_scale;      /* vertical accel noise multiplier in vibration mode */
     float   vib_scale_h;    /* horizontal accel noise multiplier in vibration mode */

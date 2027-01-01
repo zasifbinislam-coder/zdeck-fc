@@ -124,6 +124,8 @@ typedef struct {
     float    alt_sp, yaw_sp, rtl_target_alt, thrust, last_throttle, climb_ff;
     float    rc_lost_t, batt_low_t, batt_crit_t, land_t;
     float    flow_ok_n, flow_ok_e;       /* last place the spray was really flowing */
+    float    last_n, last_e;             /* position of the latest update */
+    int      auto_flew;                  /* this mission segment has been airborne */
     float    clip_lp;                    /* clip ratio, 2 s low-pass */
     float    fence_room_trig;            /* room when the fence failsafe last acted */
     float    vibe_limit;                 /* clip_lp above this -> Land */

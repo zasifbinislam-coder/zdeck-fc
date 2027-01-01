@@ -142,14 +142,14 @@ static const SPIConfig spi_baro = {
 static int spi_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, unsigned len)
 {
     if (len == 0 || len > sizeof spi_tx) return -1;
+    spiAcquireBus(&SPID1);                      /* the buffers are shared too, not just the bus */
     if (tx) memcpy(spi_tx, tx, len); else memset(spi_tx, 0, len);
-    spiAcquireBus(&SPID1);
     spiStart(&SPID1, (const SPIConfig *)ctx);
     spiSelect(&SPID1);
     msg_t r = spiExchange(&SPID1, len, spi_tx, spi_rx);
     spiUnselect(&SPID1);
-    spiReleaseBus(&SPID1);
     if (rx) memcpy(rx, spi_rx, len);
+    spiReleaseBus(&SPID1);
     return r == MSG_OK ? 0 : -1;
 }
 
@@ -340,7 +340,8 @@ static THD_FUNCTION(fast_thread, arg)
     unsigned tick = 0;
     uint32_t t_loop = now_us();
     for (;;) {
-        next = chTimeAddX(next, TIME_US2I(1000000 / IMU_HZ));
+        const systime_t prev = next;
+        next = chTimeAddX(prev, TIME_US2I(1000000 / IMU_HZ));
         uint32_t t0 = now_us();
 
         /* ---- IMU: every 500 us ---- */
@@ -367,18 +368,25 @@ static THD_FUNCTION(fast_thread, arg)
             t_loop = t;
 
             fc_vec3 g, a;
-            fc_imu_read(&imu, &g, &a);
-            fc_log_ekf_clip(&lg, t, imu.clip_ratio);
-            fc_ekf_set_clipping(&ekf, imu.clip_ratio);
-            fc_log_ekf_predict(&lg, t, g, a, dt);
-            fc_ekf_predict(&ekf, g, a, dt);
+            static unsigned imu_gap;
+            static int warmed;                 /* latched: the microsecond clock wraps every 71 min */
+            if (fc_imu_read(&imu, &g, &a)) {
+                imu_gap = 0;
+                fc_log_ekf_clip(&lg, t, imu.clip_ratio);
+                fc_ekf_set_clipping(&ekf, imu.clip_ratio);
+                fc_log_ekf_predict(&lg, t, g, a, dt);
+                fc_ekf_predict(&ekf, g, a, dt);
+            } else if (imu_gap < 1000u) {
+                imu_gap++;
+            }
+            if (t > 10000000u) warmed = 1;
             if (tick % (LOOP_DIV * 4) == 0) poll_baro();       /* 100 Hz state machine */
             poll_gnss();
             poll_range();
 
             poll_rc();
             in.batt_v = batt_v;
-            in.sensors_ok = imu_ok && baro_ok && t > 10000000u;
+            in.sensors_ok = imu_ok && baro_ok && warmed && imu_gap < 20u;   /* 50 ms without data */
             in.gnss_ok = fc_ekf_pos_ok(&ekf);
             in.clip_ratio = imu.clip_ratio;
             in.q = ekf.q; in.vel = ekf.vel; in.pos = ekf.pos;
@@ -424,8 +432,10 @@ static THD_FUNCTION(fast_thread, arg)
             loops++;
         }
 
-        if ((int32_t)(chVTGetSystemTimeX() - next) > 0) { overruns++; next = chVTGetSystemTimeX(); }
-        chThdSleepUntil(next);
+        /* sleep only while the deadline is still ahead. chThdSleepUntil() on a time that has just
+         * passed sleeps for the whole 32-bit range, 71 minutes. */
+        if (!chVTIsSystemTimeWithin(prev, next)) { overruns++; next = chVTGetSystemTimeX(); }
+        else chThdSleepUntilWindowed(prev, next);
     }
 }
 

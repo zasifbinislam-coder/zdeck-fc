@@ -131,7 +131,7 @@ static int fuse1(fc_ekf *e, const float H[N], float innov, float r, int apply, i
         PHt[i] = s;
     }
     for (int i = 0; i < N; i++) S += H[i]*PHt[i];
-    if (S <= 0.0f || innov*innov > e->gate*e->gate*S) return 0;
+    if (!(S > 0.0f) || !(innov*innov <= e->gate*e->gate*S)) return 0;   /* NaN fails both */
     if (!apply) return 1;
 
     float K[N], dx[N];
@@ -179,6 +179,9 @@ int fc_ekf_fuse_gnss_delayed(fc_ekf *e, fc_vec3 vel, float pos_n, float pos_e,
                              float vel_sd, float pos_sd, float delay)
 {
     const float rv = vel_sd*vel_sd, rp = pos_sd*pos_sd;
+    /* the reset below takes the values as they are, so they are checked first */
+    if (!(isfinite(vel.x) && isfinite(vel.y) && isfinite(vel.z) && isfinite(pos_n) && isfinite(pos_e) &&
+          isfinite(rv) && isfinite(rp) && isfinite(delay))) { e->rejects_gnss++; return 0; }
 
     /* the stored state at the moment the fix describes */
     int back = e->dt_last > 0.0f ? (int)(delay / e->dt_last + 0.5f) : 0;
@@ -237,6 +240,7 @@ int fc_ekf_pos_ok(const fc_ekf *e)
 
 int fc_ekf_fuse_baro(fc_ekf *e, float alt_up, float sd)
 {
+    if (!isfinite(alt_up) || !isfinite(sd)) { e->rejects_baro++; return 0; }
     if (e->t_since_baro > 2.0f) {
         /* the height estimate has run away from the barometer: start again from it */
         float dz = -alt_up - e->pos.z;
@@ -260,12 +264,19 @@ int fc_ekf_fuse_baro(fc_ekf *e, float alt_up, float sd)
 int fc_ekf_fuse_yaw(fc_ekf *e, float yaw, float sd)
 {
     float r, p, y;
+    if (!isfinite(yaw) || !isfinite(sd)) { e->rejects_yaw++; return 0; }
     fc_quat_to_euler(e->q, &r, &p, &y);
     float cp = cosf(p);
     if (fabsf(cp) < 0.2f) return 0;                    /* heading undefined near vertical */
     float innov = yaw - y;
     while (innov >  3.14159265f) innov -= 6.28318531f;
     while (innov < -3.14159265f) innov += 6.28318531f;
+
+    if (!e->yaw_aligned) {          /* the first heading is where we start, however far it is */
+        e->q = fc_quat_from_euler(r, p, yaw);
+        e->yaw_aligned = 1;
+        return 1;
+    }
 
     float H[N] = {0};
     H[TH+1] = sinf(r)/cp;

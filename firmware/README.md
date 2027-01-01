@@ -123,6 +123,13 @@ clipping too; GNSS got rejected).
 
 ## Known weaknesses
 
+- An IMU that stops delivering in flight only stops the filter update and blocks arming; there is no
+  failsafe action for it yet.
+- The heading is aligned from the first reading only. A large heading error that appears later is
+  rejected and never recovered.
+- The barometer reset (after 2 s of rejects) still accepts any pressure inside the sensor's range.
+- The board port has no flow meter input, so a spray leg ends as "tank empty" after about 1 s.
+- Not checked: whether the SD card's DMA can reach the memory region (SRAM3) the log buffers are in.
 - Under near-total clipping the vibration-failsafe landing touches down at up to ~1.2 m/s
   (normal landings ~0.5 m/s). A climb-rate-only descent was gentler but hovered for 90 s in one run.
 - Detecting heavy clipping takes 5-8 s; the threshold (80 %) comes from these simulations only.

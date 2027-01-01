@@ -11,7 +11,7 @@ firmware, a flight simulator to test it in, and the design of the board it will 
 
 | Part | State |
 |---|---|
-| Firmware | Flies complete missions in the simulator; 22 test suites |
+| Firmware | Flies complete missions in the simulator; 23 test suites |
 | STM32H743 port (Nucleo-H743ZI, ChibiOS) | Compiles and links; never run on a chip |
 | Schematic | Drawn, with scripts that check it against the datasheets |
 | PCB (90 × 60 mm, 6 layers) | Parts placed, **not routed**; cannot be manufactured yet |

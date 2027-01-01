@@ -90,7 +90,8 @@ void fc_mission_pause(fc_mission *m, float n, float e)
     float dn = b.n - m->an, de = b.e - m->ae, len = sqrtf(dn*dn + de*de);
     float f = len > 0.05f ? clampf(((n - m->an)*dn + (e - m->ae)*de) / (len*len), 0.0f, 1.0f) : 1.0f;
     m->r_n = m->an + f*dn; m->r_e = m->ae + f*de;
-    m->r_alt = m->a_alt + f*(b.alt - m->a_alt);
+    /* the first leg starts wherever the aircraft was, often on the ground: not a spray height */
+    m->r_alt = m->idx == 0 ? b.alt : m->a_alt + f*(b.alt - m->a_alt);
     m->resume_idx = m->idx; m->resume_valid = 1;
 }
 

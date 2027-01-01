@@ -110,11 +110,15 @@ int fc_fence_route(const fc_fence *f, fc_pt a, fc_pt b, fc_pt *out, int max)
     if (!has_poly(f) || max < 2) return -1;
     fc_region r = region(f);
     int k = 0;
-    if (r.incl && !fc_region_inside(&r, a)) {
-        /* outside the allowed area: first back in, 1.5 m past the nearest edge */
-        fc_pt c = nearest_on(r.incl, a);
+    /* outside the allowed area, or inside a no-fly one: first out, 1.5 m past the nearest edge */
+    for (int i = -1; i < r.n_excl; i++) {
+        const fc_poly *p = i < 0 ? r.incl : &r.excl[i];
+        if (!p) continue;
+        const fc_region one = {i < 0 ? p : 0, i < 0 ? 0 : p, i < 0 ? 0 : 1};
+        if (fc_region_inside(&one, a)) continue;
+        fc_pt c = nearest_on(p, a);
         float dn = c.n - a.n, de = c.e - a.e, d = sqrtf(dn*dn + de*de);
-        if (d < 1e-3f) return -1;
+        if (d < 1e-3f || k >= max) return -1;
         fc_pt in = {c.n + dn/d*1.5f, c.e + de/d*1.5f};
         if (!fc_region_inside(&r, in)) return -1;
         out[k++] = in; a = in;

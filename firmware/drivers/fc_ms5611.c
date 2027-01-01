@@ -98,6 +98,11 @@ int fc_ms5611_update(fc_ms5611 *s)
     }
     s->D1 = v;
     fc_ms5611_compensate(s->C, s->D1, s->D2, &s->temp_c100, &s->p_pa);
+    if (s->p_pa < 1000 || s->p_pa > 120000) {   /* outside the sensor's 10..1200 mbar: corrupt */
+        s->errors++;
+        start(s, 2);
+        return 0;
+    }
     s->temp_c = (float)s->temp_c100 * 0.01f;
     s->pressure_pa = (float)s->p_pa;
     s->samples++;

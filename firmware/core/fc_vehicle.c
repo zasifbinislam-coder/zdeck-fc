@@ -55,8 +55,20 @@ static void reset_controllers(fc_vehicle *v)
     v->sat = 0; v->pos_active = 0; v->land_t = 0;
 }
 
+/* Stop the mission and save where to continue. A mission that never left the ground saves
+ * nothing. If the tank ran dry, continue where the liquid stopped, not where that was noticed. */
+static void leave_mission(fc_vehicle *v)
+{
+    if (!v->auto_flew)                      v->mission.active = 0;
+    else if (v->failsafe & FC_FS_TANK)      fc_mission_pause(&v->mission, v->flow_ok_n, v->flow_ok_e);
+    else                                    fc_mission_pause(&v->mission, v->last_n, v->last_e);
+    v->auto_flew = 0;
+}
+
 static void disarm(fc_vehicle *v)
 {
+    leave_mission(v);                       /* nothing of this flight runs on into the next */
+    v->goto_active = 0; v->takeoff_active = 0;
     v->armed = 0; v->landed = 1; v->thrust = 0;
     reset_controllers(v);
 }
@@ -82,7 +94,7 @@ static void fence_limit(fc_vehicle *v, fc_vec3 old)
 static int mode_ok(const fc_vehicle *v, const fc_inputs *in, fc_mode m, int terrain_ok)
 {
     if (needs_gnss(m) && !in->gnss_ok) return 0;
-    if (m == FC_MODE_RTL && !v->home_valid) return 0;
+    if ((m == FC_MODE_RTL || m == FC_MODE_AUTO) && !v->home_valid) return 0;   /* both end at home */
     if (m == FC_MODE_AUTO && (!fc_mission_can_start(&v->mission) || v->spray.empty)) return 0;
     if (m == FC_MODE_AUTO && v->terrain_follow && !terrain_ok) return 0;
     if (m == FC_MODE_AUTO && !fc_fence_mission_ok(&v->fence, v->home, &v->mission, in->pos.x, in->pos.y)) return 0;
@@ -111,6 +123,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     v->cam_on = 0;
     v->cam_t = fminf(v->cam_t + dt, 10.0f);
     v->cam = v->cam_t < FC_CAM_PULSE;
+    v->last_n = in->pos.x; v->last_e = in->pos.y;
 
     /* ---- health timers ---- */
     v->rc_lost_t   = in->rc_ok ? 0.0f : v->rc_lost_t + dt;
@@ -121,7 +134,12 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     fc_terrain_update(&v->terrain, in->range_m, in->range_new, in->q, alt, dt);
     const int terrain_ok = fc_terrain_ok(&v->terrain);
 
-    if (in->rc_ok && in->kill) { disarm(v); v->arm_prev = in->arm; return; }
+    if (in->rc_ok && in->kill) {
+        disarm(v); v->arm_prev = in->arm;
+        /* a request sent while killed must not act when the switch is released */
+        v->gcs_arm = 0; v->gcs_mode = -1; v->gcs_hold = 0; v->gcs_goto = 0; v->gcs_takeoff = 0.0f;
+        return;
+    }
 
     /* ---- disarmed: pre-arm checks ---- */
     if (!v->armed) {
@@ -273,12 +291,7 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
         }
         if (v->mode_prev == FC_MODE_STABILIZE)      /* start from the thrust we are flying at */
             v->alt.vel.integ = clampf(v->thrust * ct - v->alt.hover, -v->alt.vel.i_limit, v->alt.vel.i_limit);
-        if (v->mode_prev == FC_MODE_AUTO) {
-            /* leaving a mission early: remember where to continue. If the tank ran dry, that is
-             * where the liquid stopped, not where the dry pump was noticed a second later. */
-            if (v->failsafe & FC_FS_TANK) fc_mission_pause(&v->mission, v->flow_ok_n, v->flow_ok_e);
-            else                          fc_mission_pause(&v->mission, in->pos.x, in->pos.y);
-        }
+        if (v->mode_prev == FC_MODE_AUTO) leave_mission(v);     /* leaving a mission early */
         if (v->mode == FC_MODE_AUTO) {
             /* with terrain following the mission works in heights above the crop */
             fc_mission_start(&v->mission, in->pos.x, in->pos.y,
@@ -313,12 +326,14 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     v->gcs_takeoff = 0.0f;
     if (v->landed) {
         if (v->mode == FC_MODE_RTL || v->mode == FC_MODE_LAND) { disarm(v); return; }
-        int auto_to = takeoff_req > 0.0f && (v->mode == FC_MODE_LOITER || v->mode == FC_MODE_ALTHOLD);
+        /* a battery failsafe that fired (or fires) here keeps it on the ground */
+        const int flat = (v->failsafe & (FC_FS_BATT_LOW | FC_FS_BATT_CRIT)) != 0;
+        int auto_to = !flat && takeoff_req > 0.0f && (v->mode == FC_MODE_LOITER || v->mode == FC_MODE_ALTHOLD);
         if (auto_to) {                                 /* take off to a height, sticks centred */
             v->landed = 0; v->takeoff_active = 1;
             v->takeoff_alt = alt + takeoff_req;
             v->alt_sp = alt;
-        } else if (st > (v->mode == FC_MODE_STABILIZE ? 0.15f : 0.6f)) {
+        } else if (!flat && st > (v->mode == FC_MODE_STABILIZE ? 0.15f : 0.6f)) {
             v->landed = 0;                             /* take off */
         } else {
             reset_controllers(v);
@@ -327,6 +342,8 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
             return;
         }
     }
+
+    if (v->mode == FC_MODE_AUTO) v->auto_flew = 1;
 
     /* ---- flight modes -> desired attitude + thrust ---- */
     if (v->mode != FC_MODE_RTL && v->mode != FC_MODE_AUTO)
@@ -487,7 +504,9 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
      * by its own i_limit instead. */
 
     /* ---- landing detector: asked to go down, thrust nearly off, not moving ---- */
-    if (climb_sp < 0.0f && thrust < 0.12f && fabsf(climb) < 0.3f) v->land_t += dt; else v->land_t = 0;
+    const int going_down = (climb_sp < 0.0f && thrust < 0.12f) ||
+                           (v->mode == FC_MODE_STABILIZE && thrust < 0.05f);  /* throttle closed */
+    if (going_down && fabsf(climb) < 0.3f) v->land_t += dt; else v->land_t = 0;
     if (v->land_t > 1.0f) {
         if (v->mode == FC_MODE_RTL || v->mode == FC_MODE_LAND) { disarm(v); return; }
         v->landed = 1; v->land_t = 0;
@@ -520,4 +539,6 @@ void fc_vehicle_update(fc_vehicle *v, const fc_inputs *in, float dt, float out[F
     if (v->spray_on && v->spray.target_lpm > 0.1f && in->flow_lpm >= 0.5f * v->spray.target_lpm) {
         v->flow_ok_n = in->pos.x; v->flow_ok_e = in->pos.y;
     }
+    /* spray off: the next spray leg starts no earlier than here */
+    if (v->mode == FC_MODE_AUTO && !v->spray_on) { v->flow_ok_n = in->pos.x; v->flow_ok_e = in->pos.y; }
 }

@@ -14,15 +14,18 @@ void fc_pos_init(fc_pos_ctrl *c)
 fc_quat fc_pos_update_vel(fc_pos_ctrl *c, float vn_sp, float ve_sp, fc_vec3 vel, float yaw_sp, float dt)
 {
     float amax = G * tanf(c->max_tilt);
+    const float in0 = c->vn.integ, ie0 = c->ve.integ;
     float an = fc_pid_update(&c->vn, vn_sp, vel.x, dt, 0);
     float ae = fc_pid_update(&c->ve, ve_sp, vel.y, dt, 0);
 
     /* limit the total horizontal acceleration, keeping its direction */
     float am = sqrtf(an*an + ae*ae);
-    if (am > amax) {
-        an *= amax/am; ae *= amax/am;
-        /* back the integrators off so they do not wind up against the tilt limit */
-        c->vn.integ *= amax/am; c->ve.integ *= amax/am;
+    if (am >= 0.999f*amax) {          /* one axis alone stops exactly at amax, in the PID */
+        if (am > amax) { an *= amax/am; ae *= amax/am; }
+        /* against the tilt limit the integrators may unwind but not grow; what they have
+         * learned (the wind) is kept */
+        if (fabsf(c->vn.integ) > fabsf(in0)) c->vn.integ = in0;
+        if (fabsf(c->ve.integ) > fabsf(ie0)) c->ve.integ = ie0;
     }
 
     /* acceleration in the heading frame -> tilt. Nose down to go forward, right side down to go right. */

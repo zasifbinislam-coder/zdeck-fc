@@ -130,6 +130,28 @@ static int until_disarmed(float secs)
 static float speed(void) { return sqrtf(w.s.vel.x*w.s.vel.x + w.s.vel.y*w.s.vel.y); }
 static float dist(float n, float e) { return hypotf(w.s.pos.x - n, w.s.pos.y - e); }
 
+/* numbers that would poison the controllers are refused at the door */
+static void bad_values_refused(void)
+{
+    const float alts[] = {NAN, INFINITY, -50.0f, 0.0f, 100000.0f};
+    for (int k = 0; k < 5; k++) {
+        start();
+        mav_mission_item m[] = { item(MAV_CMD_NAV_WAYPOINT, 20, 0, alts[k]) };
+        CHECK(upload(m, 1) != MAV_MISSION_ACCEPTED && w.v.mission.count == 0);
+    }
+    const float speeds[] = {INFINITY, 1000.0f};
+    for (int k = 0; k < 2; k++) {
+        start();
+        mav_mission_item m[] = { item(MAV_CMD_DO_CHANGE_SPEED, 0, 0, 0), item(MAV_CMD_NAV_WAYPOINT, 20, 0, 8) };
+        m[0].p2 = speeds[k];
+        CHECK(upload(m, 2) == MAV_MISSION_ACCEPTED && w.v.mission.wp[0].speed <= 15.0f);
+    }
+    start();
+    CHECK(command(MAV_CMD_USER_1, 100.0f, 0) == MAV_RESULT_DENIED);
+    CHECK(command(MAV_CMD_USER_1, INFINITY, 0) == MAV_RESULT_DENIED);
+    CHECK(command(MAV_CMD_USER_1, 4.0f, 100000.0f) != MAV_RESULT_ACCEPTED);
+}
+
 static void pause_resume(void)
 {
     start();
@@ -563,6 +585,7 @@ int main(void)
     fly_here();
     fly_here_refused();
     fly_here_in_mission();
+    bad_values_refused();
     pause_resume();
     pause_in_climb();
     pause_refused_in_failsafe();

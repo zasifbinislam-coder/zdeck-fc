@@ -57,9 +57,12 @@ void fc_imu_push(fc_imu *m, fc_vec3 g, fc_vec3 a)
     m->acc_n++;
 }
 
-void fc_imu_read(fc_imu *m, fc_vec3 *gyro, fc_vec3 *accel)
+int fc_imu_read(fc_imu *m, fc_vec3 *gyro, fc_vec3 *accel)
 {
+    const int n = m->acc_n;
     *gyro = m->gyro;
+    accel->x = accel->y = accel->z = 0.0f;
+    m->clip_ratio = 0.0f;
     if (m->acc_n > 0) {
         float k = 1.0f / (float)m->acc_n;
         accel->x = m->acc_sum.x * k; accel->y = m->acc_sum.y * k; accel->z = m->acc_sum.z * k;
@@ -67,4 +70,5 @@ void fc_imu_read(fc_imu *m, fc_vec3 *gyro, fc_vec3 *accel)
     }
     m->acc_sum.x = m->acc_sum.y = m->acc_sum.z = 0.0f;
     m->acc_n = 0; m->clip_n = 0;
+    return n;
 }

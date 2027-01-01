@@ -33,7 +33,8 @@ void fc_imu_set_accel_range(fc_imu *m, float range);   /* e.g. 16 g = 156.9 m/s^
 /* Rotor frequencies in Hz (bidirectional DShot / ESC telemetry). Call once per loop. */
 void fc_imu_set_rpm(fc_imu *m, const float hz[], int n);
 void fc_imu_push(fc_imu *m, fc_vec3 gyro, fc_vec3 accel);
-/* Filtered gyro, and the accel average since the previous read. */
-void fc_imu_read(fc_imu *m, fc_vec3 *gyro, fc_vec3 *accel);
+/* Filtered gyro, and the accel average since the previous read. Returns the number of samples;
+ * 0 means accel is not a measurement and must not be used. */
+int fc_imu_read(fc_imu *m, fc_vec3 *gyro, fc_vec3 *accel);
 
 #endif

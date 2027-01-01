@@ -172,6 +172,11 @@ static int add_wp(fc_gcs *g, float n, float e, float alt, int spray)
 }
 
 /* one uploaded item into the temporary mission / fence; returns a MAV_MISSION_* result */
+#define MAX_SPEED 15.0f                  /* m/s a ground station may ask for */
+
+/* metres above home a mission may ask for; NaN fails */
+static int height_ok(float alt) { return alt >= 0.5f && alt <= 120.0f; }
+
 static int take_item(fc_gcs *g, const mav_mission_item *it)
 {
     float n = 0, e = 0, d = 0;
@@ -203,10 +208,11 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
     case MAV_CMD_NAV_WAYPOINT: {
         if (g->up_mission.end != FC_END_HOME) return MAV_MISSION_UNSUPPORTED;   /* flying on after the end */
         int bad = take_frame(g, it->frame);
+        if (!bad && !height_ok(it->z)) bad = MAV_MISSION_UNSUPPORTED;
         return bad ? bad : add_wp(g, n, e, it->z, g->up_spray);
     }
     case MAV_CMD_DO_CHANGE_SPEED:
-        if (it->p2 > 0.0f) g->up_speed = it->p2;
+        if (it->p2 > 0.0f && it->p2 <= MAX_SPEED) g->up_speed = it->p2;
         return MAV_MISSION_ACCEPTED;
     case MAV_CMD_DO_SPRAYER:
         g->up_spray = it->p1 > 0.5f;
@@ -230,6 +236,7 @@ static int take_item(fc_gcs *g, const mav_mission_item *it)
         if (has_pos) {
             int bad = take_frame(g, it->frame);
             if (bad) return bad;
+            if (!height_ok(it->z)) return MAV_MISSION_UNSUPPORTED;
             const fc_wp *l = m->count ? &m->wp[m->count - 1] : 0;
             if ((!l || hypotf(n - l->n, e - l->e) > m->accept || fabsf(it->z - l->alt) > 0.1f) &&
                 add_wp(g, n, e, it->z, 0)) return MAV_MISSION_NO_SPACE;
@@ -356,10 +363,15 @@ static void command(fc_gcs *g, fc_vehicle *v, const fc_inputs *in, const mav_com
         return;
     case MAV_CMD_USER_1: {                                /* spray lanes over the fence polygon */
         if (v->armed && v->mode == FC_MODE_AUTO) { send_ack(g, c->command, MAV_RESULT_DENIED); return; }
-        if (v->fence.incl.n < 3) { send_ack(g, c->command, MAV_RESULT_FAILED); fc_gcs_text(g, MAV_SEVERITY_WARNING, "Plan: upload a fence polygon (the field) first"); return; }
         fc_survey_cfg cfg; fc_survey_defaults(&cfg);
+        /* zero or NaN means "default"; anything else must be a value the aircraft can fly */
+        if ((c->p[0] > 0.5f && !(c->p[0] >= 1.0f && c->p[0] <= 15.0f)) ||
+            isinf(c->p[1]) || fabsf(c->p[1]) > 360.0f ||
+            (c->p[2] > 0.5f && !height_ok(c->p[2])) ||
+            (c->p[3] > 0.5f && !(c->p[3] <= MAX_SPEED))) { send_ack(g, c->command, MAV_RESULT_DENIED); return; }
+        if (v->fence.incl.n < 3) { send_ack(g, c->command, MAV_RESULT_FAILED); fc_gcs_text(g, MAV_SEVERITY_WARNING, "Plan: upload a fence polygon (the field) first"); return; }
         if (c->p[0] > 0.5f) cfg.swath = c->p[0];
-        cfg.heading_deg = c->p[1];
+        if (!isnan(c->p[1])) cfg.heading_deg = c->p[1];
         if (c->p[2] > 0.5f) cfg.alt = c->p[2];
         if (c->p[3] > 0.5f) cfg.speed = c->p[3];
         fc_survey_info info;
